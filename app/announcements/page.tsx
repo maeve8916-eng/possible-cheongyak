@@ -93,7 +93,7 @@ function List() {
                     <span className="small">{a.org} · {a.category}{a.district ? ` · ${a.region} ${a.district}` : ` · ${a.region}`}</span>
                     <span style={{ fontSize: 16, fontWeight: 700 }}>{a.title}</span>
                     <span style={{ fontSize: 13, color: "var(--ink-2)" }}>
-                      {j.matchedTarget} 공급{a.noticeDate ? ` · 공고 ${a.noticeDate.replaceAll("-", ".")}` : ""}
+                      {j.matchedTarget} 공급{a.noticeDate ? ` · 공고 ${a.noticeDate.replaceAll("-", ".")}` : ""}{a.corrections ? ` · 정정·추가모집 ${a.corrections}건 반영` : ""}
                       {hasProfile && j.verdict === "check" ? ` · ${j.reasons.filter((r) => r.verdict === "check").map((r) => r.item).join("·")} 확인필요` : ""}
                     </span>
                   </div>

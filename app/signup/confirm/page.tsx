@@ -123,6 +123,12 @@ export default function ConfirmPage() {
               <input id="wedding" type="date" className="input" value={m.weddingPlannedAt ?? ""} onChange={(e) => setManual({ weddingPlannedAt: e.target.value || undefined })} />
             </div>
           )}
+          {(d.marriage?.marital === "married" || d.marriage?.marital === "engaged" || Boolean(m.weddingPlannedAt)) && (
+            <label className="check" style={{ justifyContent: "space-between", fontWeight: 500 }}>
+              배우자(예비 배우자)도 소득이 있어요
+              <input type="checkbox" checked={Boolean(m.dualIncome)} onChange={(e) => setManual({ dualIncome: e.target.checked })} />
+            </label>
+          )}
         </section>
       </div>
       <button type="button" className="btn btn-primary" disabled={!canSubmit} onClick={submit}>지원 가능한 공고 보기</button>
