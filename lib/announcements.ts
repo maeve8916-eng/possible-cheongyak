@@ -2,6 +2,8 @@ import "server-only";
 import type { Announcement } from "./types";
 import { fetchMyHome } from "./sources/myhome";
 import { fetchLh } from "./sources/lh";
+import { fetchSh } from "./sources/sh";
+import { fetchGh } from "./sources/gh";
 
 export type AnnouncementResult =
   | { ok: true; items: Announcement[]; fetchedAt: string; warnings: string[] }
@@ -17,25 +19,31 @@ const FROM = "2026-01-01";
 export async function getAnnouncements(): Promise<AnnouncementResult> {
   const key = normalizeKey(process.env.DATA_GO_KR_API_KEY);
   const lhKey = normalizeKey(process.env.LH_API_KEY) ?? key;
-  if (!key && !lhKey) {
-    return { ok: false, reason: "NO_KEY", message: "공공데이터포털 인증키(DATA_GO_KR_API_KEY)가 아직 설정되지 않았어요." };
-  }
   const today = new Date().toISOString().slice(0, 10);
   const ym = (d: string) => d.slice(0, 7).replace("-", "");
   const warnings: string[] = [];
-  const [myhome, lh] = await Promise.allSettled([
-    key ? fetchMyHome(key, ym(FROM), ym(today)) : Promise.reject(new Error("DATA_GO_KR_API_KEY 없음")),
-    lhKey ? fetchLh(lhKey, FROM, today) : Promise.reject(new Error("LH_API_KEY 없음")),
-  ]);
+  // SH·GH 게시판은 키 없이도 읽을 수 있어요.
+  const sources = {
+    마이홈: key ? fetchMyHome(key, ym(FROM), ym(today)) : Promise.reject(new Error("DATA_GO_KR_API_KEY 없음")),
+    LH: lhKey ? fetchLh(lhKey, FROM, today) : Promise.reject(new Error("LH_API_KEY 없음")),
+    SH: fetchSh(FROM, today),
+    GH: fetchGh(FROM, today),
+  };
+  const names = Object.keys(sources) as (keyof typeof sources)[];
+  const results = await Promise.allSettled(names.map((n) => sources[n]));
 
   const items: Announcement[] = [];
-  if (myhome.status === "fulfilled") items.push(...myhome.value);
-  else warnings.push(`마이홈: ${String(myhome.reason?.message ?? myhome.reason)}`);
-  if (lh.status === "fulfilled") items.push(...lh.value);
-  else warnings.push(`LH: ${String(lh.reason?.message ?? lh.reason)}`);
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled") items.push(...r.value);
+    else warnings.push(`${names[i]}: ${String(r.reason?.message ?? r.reason)}`);
+  });
 
-  if (myhome.status === "rejected" && lh.status === "rejected") {
-    return { ok: false, reason: "FETCH_FAILED", message: warnings.join(" / ") };
+  if (results.every((r) => r.status === "rejected")) {
+    return {
+      ok: false,
+      reason: !key && !lhKey ? "NO_KEY" : "FETCH_FAILED",
+      message: warnings.join(" / "),
+    };
   }
   return { ok: true, items: mergeCorrections(dedupe(items)), fetchedAt: new Date().toISOString(), warnings };
 }
@@ -83,16 +91,21 @@ function dedupe(items: Announcement[]): Announcement[] {
 }
 
 /**
- * 정정공고는 공고번호가 새로 붙어서 원공고와 따로 와요("[정정공고]서울삼전… 모집공고").
- * 같은 기관·같은 제목(정정 표시와 끝의 날짜 제외)이고 90일 안에 나온 공고는 하나로 보고,
- * 가장 최근 공고를 남겨요. 남긴 공고의 corrections에 몇 번 정정됐는지 적어요.
+ * 정정·수정공고와 추가모집은 공고번호가 새로 붙어서 원공고와 따로 와요
+ * ("[정정공고]서울삼전… 모집공고", "(수정) 2026년 2차 …", "… 예비입주자 추가모집 공고").
+ * 같은 기관·지역·제목(정정·수정 표시, 끝의 날짜, "추가" 제외)인 공고를 하나로 묶고 가장 최근 공고를 남겨요.
+ * 정정·수정은 90일, 추가모집은 같은 해 안에서만 묶어요. 묶인 이전 공고는 history에 남아요.
  */
 function mergeCorrections(items: Announcement[]): Announcement[] {
   const base = (t: string) =>
     t
-      .replace(/[\[［(]\s*정정\s*(공고)?\s*[\]］)]/g, "")
-      .replace(/\(\s*\d{4}[.\-]\s*\d{1,2}[.\-]\s*\d{1,2}\.?\s*\)\s*$/, "")
-      .replace(/[\s\[\]()［］〔〕·\-_]/g, "");
+      .replace(/[\[［(〔]\s*(정정|수정)\s*(공고)?\s*[\]］)〕]/g, "")
+      .replace(/^\s*(정정|수정)\s*(공고)?\s*[:\-]?/, "")
+      .replace(/\(\s*(공고일\s*:?\s*)?['‘]?\d{2,4}[.\-]\s*\d{1,2}[.\-]\s*\d{1,2}\.?\s*(공고)?\s*\)/g, "")
+      .replace(/추가\s*모집/g, "모집")
+      .replace(/주택정보\s*추가$/, "")
+      .replace(/[\s\[\]()［］〔〕·ㆍ,'‘’"\-_]/g, "");
+  const isAdded = (t: string) => /추가\s*모집/.test(t);
   const days = (a?: string, b?: string) =>
     a && b ? Math.abs(new Date(a).getTime() - new Date(b).getTime()) / 86_400_000 : Infinity;
   const groups = new Map<string, Announcement[]>();
@@ -109,9 +122,18 @@ function mergeCorrections(items: Announcement[]): Announcement[] {
     for (const head of g) {
       if (used.has(head)) continue;
       used.add(head);
-      const same = g.filter((x) => !used.has(x) && days(x.noticeDate, head.noticeDate) <= 90);
+      const same = g.filter((x) => {
+        if (used.has(x)) return false;
+        const sameYear = x.noticeDate?.slice(0, 4) === head.noticeDate?.slice(0, 4);
+        return isAdded(head.title) || isAdded(x.title) ? sameYear : days(x.noticeDate, head.noticeDate) <= 90;
+      });
       same.forEach((x) => used.add(x));
-      out.push(same.length ? { ...head, corrections: same.length, originalId: same[same.length - 1].id } : head);
+      if (!same.length) {
+        out.push(head);
+        continue;
+      }
+      const history = same.map((x) => ({ id: x.id, title: x.title, noticeDate: x.noticeDate, url: x.url }));
+      out.push({ ...head, corrections: same.length, originalId: same[same.length - 1].id, history });
     }
   }
   return out.sort((a, b) => (b.noticeDate ?? "").localeCompare(a.noticeDate ?? ""));

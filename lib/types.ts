@@ -4,7 +4,7 @@ export type Region = "서울" | "경기";
 /** 공고 1건 (공급유닛으로 쪼개기 전 단계). 원문 값은 raw에 그대로 둡니다. */
 export type Announcement = {
   id: string;
-  source: "myhome" | "lh";
+  source: "myhome" | "lh" | "sh" | "gh";
   org: Org;
   title: string;
   region: Region;
@@ -26,6 +26,8 @@ export type Announcement = {
   /** 정정공고로 몇 번 바뀌었는지, 맨 처음 공고의 id (정정공고를 원공고와 묶은 경우) */
   corrections?: number;
   originalId?: string;
+  /** 묶인 이전 공고 (최근 순). 원공고는 맨 끝 */
+  history?: { id: string; title: string; noticeDate?: string; url?: string }[];
 };
 
 export type Category =
@@ -41,7 +43,7 @@ export type Category =
   | "청년안심주택"
   | "기타";
 
-export type Target = "청년" | "신혼부부" | "대학생" | "고령자" | "일반";
+export type Target = "청년" | "신혼부부" | "대학생" | "고령자" | "다자녀" | "특정 대상" | "일반";
 
 export type Marital = "single" | "married" | "engaged";
 export type AssetBand = "under50m" | "50m-100m" | "100m-200m" | "over200m";
@@ -78,6 +80,8 @@ export type Manual = {
   workplace?: string;
   pregnant?: boolean;
   weddingPlannedAt?: string;
+  /** 배우자(예비 배우자)도 소득이 있어요 (맞벌이 소득 기준 적용) */
+  dualIncome?: boolean;
 };
 
 export type Profile = {
