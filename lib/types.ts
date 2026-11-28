@@ -1,0 +1,108 @@
+export type Org = "LH" | "SH" | "GH";
+export type Region = "서울" | "경기";
+
+/** 공고 1건 (공급유닛으로 쪼개기 전 단계). 원문 값은 raw에 그대로 둡니다. */
+export type Announcement = {
+  id: string;
+  source: "myhome" | "lh";
+  org: Org;
+  title: string;
+  region: Region;
+  district?: string;
+  /** 원문의 주택/공급 유형 이름 */
+  typeRaw: string;
+  /** 판정용으로 정리한 유형 */
+  category: Category;
+  /** 공고 제목에서 읽은 공급대상 (없으면 일반) */
+  targets: Target[];
+  status?: string;
+  noticeDate?: string; // YYYY-MM-DD
+  receiptStart?: string;
+  receiptEnd?: string;
+  winnerDate?: string;
+  url?: string;
+};
+
+export type Category =
+  | "행복주택"
+  | "국민임대"
+  | "영구임대"
+  | "통합공공임대"
+  | "매입임대"
+  | "전세임대"
+  | "장기전세"
+  | "공공임대(분양전환)"
+  | "공공지원민간임대"
+  | "청년안심주택"
+  | "기타";
+
+export type Target = "청년" | "신혼부부" | "대학생" | "고령자" | "일반";
+
+export type Marital = "single" | "married" | "engaged";
+export type AssetBand = "under50m" | "50m-100m" | "100m-200m" | "over200m";
+export type Situation = "직장인" | "대학생" | "취업준비생" | "자영업";
+
+/** 본인인증으로 받은 값 */
+export type Identity = {
+  method: "pass" | "sms";
+  name: string;
+  birth: string; // YYYY-MM-DD
+  gender: "여" | "남";
+  phone: string;
+  foreigner: boolean;
+  verifiedAt: string;
+};
+
+/** 공공서류에서 읽은 값 (문서 id → 값) */
+export type DocValues = {
+  resident?: { address: string; region: Region | "기타"; movedInAt: string; firstMovedInRegionAt: string; isHead: boolean; members: number };
+  marriage?: { marital: Marital; marriedAt?: string };
+  family?: { children: number };
+  income?: { annual: number; monthly: number; pctOfUrbanAvg: number };
+  healthQual?: { employer: string; months: number };
+  healthPay?: { monthlyPremium: number };
+  localTax?: { homeless: boolean };
+  car?: { owns: boolean; value: number };
+  subscription?: { years: number; count: number };
+  welfare?: { classes: string[] };
+};
+
+export type Manual = {
+  situation?: Situation;
+  assetBand?: AssetBand;
+  workplace?: string;
+  pregnant?: boolean;
+  weddingPlannedAt?: string;
+};
+
+export type Profile = {
+  identity?: Identity;
+  email?: string;
+  agreements?: { terms: boolean; privacy: boolean; sensitive: boolean; notify: boolean; marketing: boolean };
+  docJob?: DocJob;
+  docs: DocValues;
+  manual: Manual;
+  manualEntry?: boolean;
+  completedAt?: string;
+};
+
+export type DocId =
+  | "resident"
+  | "marriage"
+  | "family"
+  | "income"
+  | "healthQual"
+  | "healthPay"
+  | "localTax"
+  | "car"
+  | "subscription"
+  | "welfare";
+
+export type DocJob = {
+  startedAt: number;
+  authMethod: string;
+  selected: DocId[];
+  /** 추가 인증을 마친 시각 등 사용자의 조치 */
+  extraAuthAt?: number;
+  retryAt?: Partial<Record<DocId, number>>;
+};
