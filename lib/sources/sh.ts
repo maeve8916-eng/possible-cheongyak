@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import type { Announcement } from "../types";
 import { boardDate, cleanText, isRecruitNotice } from "./board";
 import { fetchText, isNotHousing, isSale, toCategory, toTargets } from "./normalize";
@@ -10,7 +11,13 @@ import { fetchText, isNotHousing, isSale, toCategory, toTargets } from "./normal
  */
 const BASE = "https://www.i-sh.co.kr/main/lay2/program/S1T294C297/www/brd/m_247";
 
-export async function fetchSh(from: string, to: string): Promise<Announcement[]> {
+/**
+ * 게시판이 POST라 Next의 fetch 캐시가 안 걸려요. 결과 전체를 하루 동안 캐시해요.
+ * 실패(throw)는 캐시되지 않아 다음 요청에서 다시 시도해요.
+ */
+export const fetchSh = unstable_cache(loadSh, ["sh-board-v1"], { revalidate: 60 * 60 * 24 });
+
+async function loadSh(from: string, to: string): Promise<Announcement[]> {
   const out: Announcement[] = [];
   const seen = new Set<string>();
   for (let page = 1; page <= 30; page++) {
