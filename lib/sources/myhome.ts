@@ -1,11 +1,13 @@
 import type { Announcement } from "../types";
-import { isSale, pick, toCategory, toDate, toOrg, toRegion, toTargets } from "./normalize";
+import { fetchText, isNotHousing, isSale, pick, toCategory, toDate, toOrg, toRegion, toTargets } from "./normalize";
 
 /**
  * 국토교통부 마이홈포털 공공주택 모집공고 조회 (공공데이터포털).
  * LH·SH·GH 공고가 공급기관 필드로 함께 들어와요.
- * ⚠️ 엔드포인트와 필드명은 인증키 발급 후 실제 응답으로 한 번 확인해야 해요.
- *    MYHOME_NOTICE_URL 환경변수로 주소를 바꿀 수 있어요.
+ * 2026-11-28 실제 응답으로 확인: 기간 값(yearMtBegin/End)을 넣어도 지금 접수 중이거나 접수 예정인
+ * 공고만 돌려줘요. 그래서 마감된 공고 소급은 LH API가 맡고, 마이홈은 최신 일정(접수·발표일)을 채워요.
+ * 지금 서울·경기 응답에는 LH 공고만 있고 SH·GH 공고는 없어요.
+ * MYHOME_NOTICE_URL 환경변수로 주소를 바꿀 수 있어요.
  */
 const DEFAULT_URL = "https://apis.data.go.kr/1613000/HWSPR02/rsdtRcritNtcList";
 const REGIONS = [
@@ -26,9 +28,7 @@ export async function fetchMyHome(key: string, fromYm: string, toYm: string): Pr
       url.searchParams.set("yearMtBegin", fromYm);
       url.searchParams.set("yearMtEnd", toYm);
       url.searchParams.set("_type", "json");
-      const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 } });
-      if (!res.ok) throw new Error(`마이홈 API ${res.status}`);
-      const text = await res.text();
+      const text = await fetchText(url, "마이홈 API");
       let json: unknown;
       try {
         json = JSON.parse(text);
@@ -64,9 +64,10 @@ function toAnnouncement(it: Record<string, unknown>, regionName: string): Announ
   const org = toOrg(pick(it, "suplyInsttNm", "insttNm", "splyInsttNm") ?? title);
   if (!org) return null; // LH·SH·GH만
   const text = `${title} ${typeRaw}`;
-  if (isSale(text)) return null;
+  if (isSale(text) || isNotHousing(text)) return null;
   const region = toRegion(pick(it, "brtcNm", "ctpvNm") ?? regionName) ?? (regionName as "서울" | "경기");
   const id = pick(it, "pblancId", "rcritPblancId") ?? `${org}-${title}`;
+  const url = pick(it, "url", "pcUrl", "dtlUrl", "mobileUrl");
   return {
     id: `myhome:${id}`,
     source: "myhome",
@@ -82,6 +83,8 @@ function toAnnouncement(it: Record<string, unknown>, regionName: string): Announ
     receiptStart: toDate(pick(it, "beginDe", "rcptBgnde", "subscrptRceptBgnde")),
     receiptEnd: toDate(pick(it, "endDe", "rcptEndde", "subscrptRceptEndde")),
     winnerDate: toDate(pick(it, "przwnerPresnatnDe")),
-    url: pick(it, "url", "pcUrl", "dtlUrl", "mobileUrl"),
+    url,
+    // LH 공고면 원문 링크의 panId로 LH API 쪽 같은 공고와 묶어요.
+    lhPanId: url?.match(/panId=(\d+)/)?.[1],
   };
 }

@@ -21,6 +21,11 @@ export type Announcement = {
   receiptEnd?: string;
   winnerDate?: string;
   url?: string;
+  /** LH 공고번호. 마이홈과 LH API에 같은 공고가 있을 때 묶는 데 써요. */
+  lhPanId?: string;
+  /** 정정공고로 몇 번 바뀌었는지, 맨 처음 공고의 id (정정공고를 원공고와 묶은 경우) */
+  corrections?: number;
+  originalId?: string;
 };
 
 export type Category =
