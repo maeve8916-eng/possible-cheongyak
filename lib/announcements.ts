@@ -15,14 +15,18 @@ const FROM = "2026-01-01";
  * 결과는 하루 동안 캐시되고, 그 뒤 첫 요청에서 새로 받아요 (일 단위 갱신).
  */
 export async function getAnnouncements(): Promise<AnnouncementResult> {
-  const key = process.env.DATA_GO_KR_API_KEY;
-  if (!key) {
+  const key = normalizeKey(process.env.DATA_GO_KR_API_KEY);
+  const lhKey = normalizeKey(process.env.LH_API_KEY) ?? key;
+  if (!key && !lhKey) {
     return { ok: false, reason: "NO_KEY", message: "공공데이터포털 인증키(DATA_GO_KR_API_KEY)가 아직 설정되지 않았어요." };
   }
   const today = new Date().toISOString().slice(0, 10);
   const ym = (d: string) => d.slice(0, 7).replace("-", "");
   const warnings: string[] = [];
-  const [myhome, lh] = await Promise.allSettled([fetchMyHome(key, ym(FROM), ym(today)), fetchLh(key, FROM, today)]);
+  const [myhome, lh] = await Promise.allSettled([
+    key ? fetchMyHome(key, ym(FROM), ym(today)) : Promise.reject(new Error("DATA_GO_KR_API_KEY 없음")),
+    lhKey ? fetchLh(lhKey, FROM, today) : Promise.reject(new Error("LH_API_KEY 없음")),
+  ]);
 
   const items: Announcement[] = [];
   if (myhome.status === "fulfilled") items.push(...myhome.value);
@@ -34,6 +38,23 @@ export async function getAnnouncements(): Promise<AnnouncementResult> {
     return { ok: false, reason: "FETCH_FAILED", message: warnings.join(" / ") };
   }
   return { ok: true, items: dedupe(items), fetchedAt: new Date().toISOString(), warnings };
+}
+
+/**
+ * 공공데이터포털은 같은 키를 Encoding/Decoding 두 형태로 보여줘요.
+ * 요청할 때 다시 인코딩하므로 Decoding 값을 써야 해요. Encoding 값을 넣어도 풀어서 씁니다.
+ */
+function normalizeKey(v?: string): string | undefined {
+  const k = v?.trim();
+  if (!k) return undefined;
+  if (/%[0-9A-Fa-f]{2}/.test(k)) {
+    try {
+      return decodeURIComponent(k);
+    } catch {
+      return k;
+    }
+  }
+  return k;
 }
 
 /** 마이홈과 LH에 같은 공고가 있으면 마이홈 쪽을 남겨요. */

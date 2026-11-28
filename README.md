@@ -29,7 +29,7 @@ npm run dev                  # http://localhost:3000
 - `AUTH_SECRET`: `npx auth secret`으로 생성
 - `AUTH_KAKAO_ID/SECRET`, `AUTH_NAVER_ID/SECRET`, `AUTH_GOOGLE_ID/SECRET`: 콜백 URL은 `{사이트주소}/api/auth/callback/{kakao|naver|google}`
 - `AUTH_DEMO_LOGIN=true`: 소셜 키 없이 "테스트 계정으로 시작하기" 버튼 표시 (운영에서는 끄기)
-- `DATA_GO_KR_API_KEY`: 공공데이터포털 인증키. 아래 두 API 활용신청 필요
+- `DATA_GO_KR_API_KEY`: 공공데이터포털 인증키 (Decoding 값 권장, Encoding 값도 자동 처리). LH API에 다른 키를 쓰면 `LH_API_KEY`에 넣어요. 아래 두 API 활용신청 필요
   - 국토교통부 마이홈포털 공공주택 모집공고 조회 (`MYHOME_NOTICE_URL`로 주소 변경 가능)
   - 한국토지주택공사 분양임대공고문 조회 (`LH_NOTICE_URL`로 주소 변경 가능)
 
