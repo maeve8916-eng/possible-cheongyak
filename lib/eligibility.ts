@@ -112,6 +112,23 @@ export function ageOn(birth: string, on = new Date()): number {
 
 const ASSET_HIGH: AssetBand[] = ["100m-200m", "over200m"];
 
+/**
+ * 가구 소득(도시근로자 월평균소득 대비 %). 배우자가 서류 공유를 승인했으면 배우자 소득을 더해요.
+ * missingSpouse: 기혼·맞벌이인데 배우자 소득이 아직 안 들어온 경우
+ */
+export function householdIncome(p: Profile) {
+  const own = p.docs.income;
+  const share = p.spouse?.status === "linked" ? p.spouse.share : undefined;
+  const spousePct = share?.income?.pctOfUrbanAvg ?? 0;
+  const married = p.docs.marriage?.marital === "married";
+  return {
+    pct: own ? own.pctOfUrbanAvg + spousePct : undefined,
+    monthly: own ? own.monthly + (share?.income?.monthly ?? 0) : undefined,
+    spousePct: share?.income ? spousePct : undefined,
+    missingSpouse: married && Boolean(p.manual.dualIncome) && !share,
+  };
+}
+
 export function judge(a: Announcement, p: Profile, today = new Date()): Judged {
   const rule = RULES[a.category];
   const reasons: Reason[] = [];
@@ -134,7 +151,8 @@ export function judge(a: Announcement, p: Profile, today = new Date()): Judged {
   });
   // 해당하는 계층이 여럿이면 소득 기준이 가장 넉넉한 계층으로 판정해요.
   const members = d.resident?.members;
-  const dual = Boolean(p.manual.dualIncome);
+  const hh = householdIncome(p);
+  const dual = Boolean(p.manual.dualIncome) || Boolean(hh.spousePct);
   const candidates = [...eligibleTargets].sort(
     (x, y) => incomeLimit(a, y, members, dual).limit - incomeLimit(a, x, members, dual).limit,
   );
@@ -160,8 +178,14 @@ export function judge(a: Announcement, p: Profile, today = new Date()): Judged {
   }
 
   // 3) 무주택
+  const spouseHomeless = p.spouse?.status === "linked" ? p.spouse.share?.homeless : undefined;
   if (d.localTax) {
-    reasons.push({ item: "무주택", verdict: d.localTax.homeless ? "ok" : "no", text: d.localTax.homeless ? "무주택" : "주택 보유" });
+    const homeless = d.localTax.homeless && spouseHomeless !== false;
+    reasons.push({
+      item: "무주택",
+      verdict: homeless ? "ok" : "no",
+      text: homeless ? (spouseHomeless ? "무주택 (배우자 포함)" : "무주택") : spouseHomeless === false ? "배우자 주택 보유" : "주택 보유",
+    });
   } else {
     reasons.push({ item: "무주택", verdict: "check", text: "주택 소유 정보 없음" });
   }
@@ -169,15 +193,23 @@ export function judge(a: Announcement, p: Profile, today = new Date()): Judged {
   // 4) 소득
   const { limit, dualLimit, note } = incomeLimit(a, matchedTarget, members, dual);
   const label = `기준 ${limit}% 이하${note ? `(${note})` : ""}`;
-  if (d.income) {
+  if (d.income && hh.missingSpouse) {
     const pct = d.income.pctOfUrbanAvg;
+    reasons.push({
+      item: "소득",
+      verdict: pct <= limit ? "check" : "no",
+      text: `${label} · 배우자 소득을 더해야 해요 (본인만 ${pct}%) · 배우자 연결 필요`,
+    });
+  } else if (d.income) {
+    const pct = hh.pct!;
+    const mine = hh.spousePct != null ? `부부 합산 ${pct}%` : `내 소득 ${pct}%`;
     if (pct <= limit) {
-      reasons.push({ item: "소득", verdict: "ok", text: `${label} · 내 소득 ${pct}%` });
+      reasons.push({ item: "소득", verdict: "ok", text: `${label} · ${mine}` });
     } else if (dualLimit && newlywed && pct <= dualLimit) {
       // 맞벌이 여부를 아직 모를 때: 맞벌이라면 지원 가능
-      reasons.push({ item: "소득", verdict: "check", text: `${label} · 내 소득 ${pct}% · 맞벌이면 ${dualLimit}%까지 가능` });
+      reasons.push({ item: "소득", verdict: "check", text: `${label} · ${mine} · 맞벌이면 ${dualLimit}%까지 가능` });
     } else {
-      reasons.push({ item: "소득", verdict: pct <= limit + 10 ? "check" : "no", text: `${label} · 내 소득 ${pct}%` });
+      reasons.push({ item: "소득", verdict: pct <= limit + 10 ? "check" : "no", text: `${label} · ${mine}` });
     }
   } else {
     reasons.push({ item: "소득", verdict: "check", text: `${label} · 소득 정보 없음` });
@@ -230,4 +262,24 @@ export function summarize(list: Judged[]) {
     check: eligible.filter((j) => j.verdict === "check").length,
     groups,
   };
+}
+
+/** 공고 상세: 이 공고가 뽑는 공급대상별 기본 기준 (가구원수 가산 반영) */
+export function criteriaFor(a: Announcement, members?: number) {
+  const rule = RULES[a.category];
+  const offered = a.targets.length === 1 && a.targets[0] === "일반" ? (IMPLICIT_TARGETS[a.category] ?? a.targets) : a.targets;
+  return offered
+    .filter((t) => t !== "특정 대상")
+    .map((t) => {
+      const single = incomeLimit(a, t, members, false);
+      const dual = incomeLimit(a, t, members, true);
+      return {
+        target: t,
+        income: single.limit,
+        dualIncome: dual.limit > single.limit ? dual.limit : undefined,
+        age: t === "청년" && rule.youthAge ? `만 ${rule.youthAge[0]}~${rule.youthAge[1]}세` : t === "고령자" ? "만 65세 이상" : undefined,
+        asset: rule.assetStrict,
+        note: t === "신혼부부" ? "혼인 7년 이내 또는 예비 신혼부부" : t === "대학생" ? "대학 재학·입학 예정" : undefined,
+      };
+    });
 }

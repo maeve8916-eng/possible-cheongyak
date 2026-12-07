@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useProfile } from "@/lib/profileStore";
-import { TEST_IDENTITY } from "@/lib/testPersona";
 import type { Identity } from "@/lib/types";
 
 type Modal = null | { method: "pass" | "sms"; step: "form" | "waiting" | "code" };
@@ -13,7 +12,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function VerifyPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const { profile, ready, update } = useProfile();
+  const { profile, ready, update, persona } = useProfile();
+  const TEST_IDENTITY = persona.identity;
   const [modal, setModal] = useState<Modal>(null);
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
