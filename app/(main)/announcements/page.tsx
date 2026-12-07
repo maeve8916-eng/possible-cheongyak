@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useProfile } from "@/lib/profileStore";
 import { dataErrorText, useEligibility } from "@/lib/useEligibility";
 import type { Judged } from "@/lib/eligibility";
+import { annHref, dday } from "@/lib/dates";
+import { useApplications } from "@/lib/applications";
 
 const FILTERS = [
   { id: "all", label: "전체", test: () => true },
@@ -17,14 +19,6 @@ const FILTERS = [
   { id: "check", label: "확인필요", test: (j: Judged) => j.verdict === "check" },
 ];
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
-function dday(end?: string) {
-  if (!end) return { text: "일정 확인", closed: false, n: 9999 };
-  const n = Math.ceil((new Date(end).getTime() - new Date(todayStr()).getTime()) / 86400000);
-  if (n < 0) return { text: "마감", closed: true, n };
-  return { text: n === 0 ? "오늘 마감" : `마감 D-${n}`, closed: false, n };
-}
-
 function List() {
   const params = useSearchParams();
   const mine = params.get("mine") === "1";
@@ -34,19 +28,24 @@ function List() {
   const [filter, setFilter] = useState("all");
   const [showClosed, setShowClosed] = useState(false);
   const [sort, setSort] = useState<"deadline" | "recent">("deadline");
+  const [q, setQ] = useState("");
+  const [region, setRegion] = useState<"all" | "서울" | "경기">("all");
+  const { apps, set } = useApplications();
 
   const items = useMemo(() => {
     if (!data?.ok) return [];
     const f = FILTERS.find((x) => x.id === filter)!;
     return data.items
       .filter((j) => f.test(j))
+      .filter((j) => region === "all" || j.announcement.region === region)
+      .filter((j) => !q.trim() || `${j.announcement.title} ${j.announcement.district ?? ""} ${j.announcement.org}`.includes(q.trim()))
       .filter((j) => showClosed || !dday(j.announcement.receiptEnd).closed)
       .sort((a, b) =>
         sort === "deadline"
           ? dday(a.announcement.receiptEnd).n - dday(b.announcement.receiptEnd).n
           : (b.announcement.noticeDate ?? "").localeCompare(a.announcement.noticeDate ?? ""),
       );
-  }, [data, filter, showClosed, sort]);
+  }, [data, filter, showClosed, sort, region, q]);
 
   return (
     <main className="page w-1120" style={{ paddingTop: 40, gap: 20 }}>
@@ -65,10 +64,18 @@ function List() {
 
       {data?.ok && (
         <>
+          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <input className="input" style={{ flex: "1 1 260px" }} placeholder="지역·단지 이름으로 찾기 (예: 마포, 고양, 행복주택)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="공고 검색" />
+            <div className="chips scroll" role="group" aria-label="지역">
+              {(["all", "서울", "경기"] as const).map((r) => (
+                <button key={r} type="button" className="chip" aria-pressed={region === r} onClick={() => setRegion(r)}>{r === "all" ? "서울·경기" : r}</button>
+              ))}
+            </div>
+          </div>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <div className="chips" role="group" aria-label="유형 필터">
+            <div className="chips scroll" role="group" aria-label="유형 필터">
               {FILTERS.map((f) => (
-                <button key={f.id} type="button" className="chip" style={{ height: 40 }} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
+                <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
               ))}
             </div>
             <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
@@ -88,10 +95,10 @@ function List() {
               const a = j.announcement;
               const dd = dday(a.receiptEnd);
               return (
-                <article key={a.id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto", gap: 16, alignItems: "center", padding: "16px 0", borderBottom: "1px solid var(--divider)" }}>
+                <article key={a.id} className="ann-row">
                   <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
                     <span className="small">{a.org} · {a.category}{a.district ? ` · ${a.region} ${a.district}` : ` · ${a.region}`}</span>
-                    <span style={{ fontSize: 16, fontWeight: 700 }}>{a.title}</span>
+                    <Link href={annHref(a.id)} style={{ fontSize: 16, fontWeight: 700, color: "var(--ink)" }}>{a.title}</Link>
                     <span style={{ fontSize: 13, color: "var(--ink-2)" }}>
                       {j.matchedTarget} 공급{a.noticeDate ? ` · 공고 ${a.noticeDate.replaceAll("-", ".")}` : ""}{a.corrections ? ` · 정정·추가모집 ${a.corrections}건 반영` : ""}
                       {hasProfile && j.verdict === "check" ? ` · ${j.reasons.filter((r) => r.verdict === "check").map((r) => r.item).join("·")} 확인필요` : ""}
@@ -105,7 +112,12 @@ function List() {
                     )}
                     <span style={{ fontSize: 14, fontWeight: 700, color: dd.closed ? "var(--muted)" : dd.n <= 7 ? "var(--warn-2)" : "var(--ink-2)" }}>{dd.text}</span>
                   </span>
-                  {a.url ? <a href={a.url} target="_blank" rel="noreferrer" style={{ fontSize: 14 }}>공고 원문</a> : <span />}
+                  {hasProfile ? (
+                    <button type="button" className="chip" style={{ height: 36, fontSize: 13 }} aria-pressed={Boolean(apps[a.id])}
+                      onClick={() => set(a, apps[a.id] ? null : "관심")}>
+                      {apps[a.id] ? `✓ ${apps[a.id].status}` : "+ 일정에 담기"}
+                    </button>
+                  ) : a.url ? <a href={a.url} target="_blank" rel="noreferrer" style={{ fontSize: 14 }}>공고 원문</a> : <span />}
                 </article>
               );
             })}

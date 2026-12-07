@@ -18,12 +18,13 @@ if (demoLoginEnabled) {
     Credentials({
       id: "demo",
       name: "테스트 계정",
-      credentials: {},
-      authorize: async () => ({
-        id: "demo-user",
-        name: "테스트 사용자",
-        email: "test@example.com",
-      }),
+      credentials: { persona: {} },
+      // 테스트 계정 A(미혼 청년)·B(맞벌이 신혼)·C(B의 배우자). 가짜 서류 데이터가 계정마다 달라요.
+      authorize: async (c) => {
+        const id = (["a", "b", "c"] as const).find((x) => x === c?.persona) ?? "a";
+        const names = { a: "김하늘", b: "박서준", c: "이지은" } as const;
+        return { id: `demo-${id}`, name: names[id], email: `test-${id}@example.com` };
+      },
     }),
   );
 }

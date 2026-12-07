@@ -93,6 +93,45 @@ export type Profile = {
   manual: Manual;
   manualEntry?: boolean;
   completedAt?: string;
+  /** 배우자 연결 (배우자가 각자 가입한 뒤 서류 공유를 승인하면 linked) */
+  spouse?: SpouseLink;
+  /** 내 신청 관리: 공고 id → 상태 */
+  applications?: Record<string, Application>;
+};
+
+export type SpouseShare = {
+  name: string;
+  income?: { monthly: number; pctOfUrbanAvg: number };
+  homeless?: boolean;
+  car?: { owns: boolean; value: number };
+  items: string[];
+  approvedAt: string;
+};
+
+export type SpouseLink = {
+  code: string;
+  email?: string;
+  invitedAt: string;
+  status: "invited" | "linked";
+  share?: SpouseShare;
+};
+
+export type ApplicationStatus = "관심" | "신청완료" | "서류제출" | "당첨" | "미당첨";
+
+export type Application = {
+  status: ApplicationStatus;
+  updatedAt: string;
+  /** 목록이 바뀌어도 일정을 보여줄 수 있게 담을 때의 공고 정보를 같이 둬요 */
+  title: string;
+  org: Org;
+  category: Category;
+  url?: string;
+  receiptStart?: string;
+  receiptEnd?: string;
+  winnerDate?: string;
+  /** 공고에 일정이 없을 때 사용자가 공고문을 보고 직접 넣은 날짜 */
+  custom?: { receiptStart?: string; receiptEnd?: string; docsDue?: string; winnerDate?: string };
+  memo?: string;
 };
 
 export type DocId =

@@ -58,8 +58,16 @@ export default function ResultPage() {
         <Link href="/announcements?mine=1" className="btn btn-primary grow">
           {data?.ok ? `지원 가능한 공고 ${data.summary.eligible}건 전체 보기` : "공고 목록 보기"}
         </Link>
-        <Link href="/chat" className="btn btn-secondary" style={{ flex: "0 1 300px" }}>선호 조건 알려주고 정렬하기</Link>
+        <Link href="/chat" className="btn btn-secondary" style={{ flex: "0 1 300px" }}>✦ AI에게 내 자격 물어보기</Link>
       </div>
+      {profile.docs.marriage?.marital === "married" && !profile.spouse && (
+        <section className="notice">
+          <strong>맞벌이라면 배우자를 연결해 주세요</strong>
+          <span style={{ fontSize: 15, color: "var(--ink-2)" }}>배우자 소득을 합산해야 신혼부부 공고를 정확히 판정할 수 있어요.</span>
+          <Link href="/me#spouse">배우자 연결하기</Link>
+        </section>
+      )}
+      <Link href="/home" style={{ fontSize: 15, alignSelf: "center" }}>내 홈으로 가기</Link>
     </main>
   );
 }
