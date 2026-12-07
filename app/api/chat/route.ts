@@ -1,11 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { auth } from "@/auth";
 import { getAnnouncements } from "@/lib/announcements";
-import { judge } from "@/lib/eligibility";
+import { judge, unitTargets } from "@/lib/eligibility";
+import { getUnits } from "@/lib/units";
 import { SYSTEM_PROMPT, focusBlock, judgedLine, profileSummary } from "@/lib/aiContext";
 import type { Profile } from "@/lib/types";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 type Body = {
   messages: { role: "user" | "assistant"; content: string }[];
@@ -53,7 +54,20 @@ export async function POST(req: Request) {
       hasProfile ? ` 그중 지원 가능(자격충족·확인필요) ${list.length}건, 해당없음 ${no}건.` : ""
     }\n${list.map((j) => judgedLine(j, today)).join("\n")}\n`;
     const focus = body.focusId ? judged.find((j) => j.announcement.id === body.focusId) : undefined;
-    if (focus) context += `\n${focusBlock(focus)}\n`;
+    if (focus) {
+      context += `\n${focusBlock(focus)}\n`;
+      // 공고문 PDF에서 뽑아 둔 호실 정보가 있으면 같이 줘요. 처음 읽는 중이면 기다리지 않아요.
+      const u = await Promise.race([getUnits(focus.announcement), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
+      if (u?.ok) {
+        const won = (n: number | null) => (n == null ? "미상" : `${n.toLocaleString()}원`);
+        context += `\n이 공고의 호실 (공고문 PDF "${u.pdfName}"에서 추출)\n${u.units
+          .map((x) => {
+            const mine = hasProfile && unitTargets(x.target).some((t) => focus.eligibleTargets.includes(t));
+            return `- ${x.complex} ${x.houseType}형 | ${x.target}${hasProfile ? (mine ? " (지원 가능)" : " (대상 아님)") : ""} | 전용 ${x.exclusiveArea ?? "?"}㎡ | 모집 ${x.supplyCount ?? "?"}세대 | 보증금 ${won(x.deposit)} | 월임대료 ${won(x.monthlyRent)}${x.note ? ` | ${x.note}` : ""}`;
+          })
+          .join("\n")}\n일정(공고문): 접수 ${u.schedule.receiptStart ?? "?"}~${u.schedule.receiptEnd ?? "?"}, 서류 ${u.schedule.docsDue ?? "?"}, 발표 ${u.schedule.winnerDate ?? "?"}\n보증금 전환: ${u.conversion ?? "공고문 확인"}\n자격 요건 원문:\n${u.eligibility.map((e) => `- ${e}`).join("\n")}\n호실·임대료를 물으면 이 표로 답하고, 지원 가능한 호실을 모두 나란히 비교해 주세요. 같은 공고 안에서는 한 호실만 신청할 수 있다는 점도 알려 주세요.\n`;
+      }
+    }
   } else {
     context += "\n(공고 데이터를 지금 불러오지 못했어요. 일반 기준으로만 답하세요.)\n";
   }

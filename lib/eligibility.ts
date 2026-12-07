@@ -100,7 +100,14 @@ export function incomeLimit(a: Announcement, target: Target, members: number | u
 
 export type Verdict = "ok" | "check" | "no";
 export type Reason = { item: string; verdict: Verdict; text: string };
-export type Judged = { announcement: Announcement; verdict: Verdict; reasons: Reason[]; matchedTarget: Target };
+export type Judged = {
+  announcement: Announcement;
+  verdict: Verdict;
+  reasons: Reason[];
+  matchedTarget: Target;
+  /** 이 공고에서 내가 해당하는 공급대상 전부 (호실 비교에서 씀) */
+  eligibleTargets: Target[];
+};
 
 export function ageOn(birth: string, on = new Date()): number {
   const b = new Date(birth);
@@ -233,7 +240,7 @@ export function judge(a: Announcement, p: Profile, today = new Date()): Judged {
     : reasons.some((r) => r.verdict === "check")
       ? "check"
       : "ok";
-  return { announcement: a, verdict, reasons, matchedTarget };
+  return { announcement: a, verdict, reasons, matchedTarget, eligibleTargets: candidates };
 }
 
 export function isProgram(c: Category) {
@@ -282,4 +289,16 @@ export function criteriaFor(a: Announcement, members?: number) {
         note: t === "신혼부부" ? "혼인 7년 이내 또는 예비 신혼부부" : t === "대학생" ? "대학 재학·입학 예정" : undefined,
       };
     });
+}
+
+/** 공고문 호실의 공급대상 원문("청년", "신혼부부·한부모가족", "주거급여수급자")을 판정용 대상으로 */
+export function unitTargets(text: string): Target[] {
+  const t: Target[] = [];
+  if (/청년/.test(text)) t.push("청년");
+  if (/신혼|신생아|한부모|예비신혼/.test(text)) t.push("신혼부부");
+  if (/대학생/.test(text)) t.push("대학생");
+  if (/고령|어르신|65세/.test(text)) t.push("고령자");
+  if (/다자녀/.test(text)) t.push("다자녀");
+  if (/주거급여|수급자|장애|국가유공|북한이탈|산업단지|근로자/.test(text) && !t.length) t.push("특정 대상");
+  return t.length ? t : ["일반"];
 }

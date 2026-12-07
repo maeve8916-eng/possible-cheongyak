@@ -8,6 +8,7 @@ import { criteriaFor } from "@/lib/eligibility";
 import { useApplications, STATUSES } from "@/lib/applications";
 import { annHref, dday, fmtFull, todayStr } from "@/lib/dates";
 import { AiPanel } from "@/components/AiPanel";
+import { UnitsPanel } from "@/components/UnitsPanel";
 
 const VERDICT = { ok: "자격 충족", check: "확인필요", no: "해당 안 됨" } as const;
 
@@ -41,8 +42,8 @@ export default function AnnouncementDetail({ params }: { params: Promise<{ id: s
   const t = todayStr();
   const steps = [
     { d: a.noticeDate, label: "모집 공고" },
-    { d: a.receiptStart, label: "청약 접수 시작" },
-    { d: a.receiptEnd, label: "청약 접수 마감" },
+    { d: a.receiptStart ?? app?.custom?.receiptStart, label: "청약 접수 시작" },
+    { d: a.receiptEnd ?? app?.custom?.receiptEnd, label: "청약 접수 마감" },
     { d: app?.custom?.docsDue, label: "서류 제출 마감" },
     { d: a.winnerDate ?? app?.custom?.winnerDate, label: "당첨자 발표" },
   ].filter((s) => s.d) as { d: string; label: string }[];
@@ -69,6 +70,8 @@ export default function AnnouncementDetail({ params }: { params: Promise<{ id: s
           <span className="small">{a.typeRaw}</span>
         </div>
       </header>
+
+      <UnitsPanel judged={j} />
 
       <div className="row" style={{ alignItems: "stretch" }}>
         <div style={{ flex: "3 1 520px", display: "flex", flexDirection: "column", gap: 20 }}>
@@ -163,6 +166,12 @@ export default function AnnouncementDetail({ params }: { params: Promise<{ id: s
                     <button key={s} type="button" className="chip" style={{ height: 40 }} aria-pressed={app?.status === s} onClick={() => set(a, app?.status === s ? null : s)}>{s}</button>
                   ))}
                 </div>
+                {app?.unit && (
+                  <p style={{ margin: 0, fontSize: 15 }}>
+                    고른 호실: <strong>{app.unit.complex} {app.unit.houseType}</strong> ({app.unit.target}
+                    {app.unit.monthlyRent != null ? ` · 월 ${Math.round(app.unit.monthlyRent / 1000) / 10}만 원` : ""})
+                  </p>
+                )}
                 <p className="hint">{app ? "내 일정에 담겼어요. 마감·발표 하루 전에 알려드려요." : "관심이나 신청완료를 누르면 내 일정에 담겨요."}</p>
                 {app && <Link href="/schedule" style={{ fontSize: 15 }}>내 일정 보기</Link>}
               </>

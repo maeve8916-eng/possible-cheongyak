@@ -12,7 +12,7 @@ export function useApplications() {
   const apps = profile.applications ?? {};
 
   const set = useCallback(
-    (a: Announcement, status: ApplicationStatus | null) =>
+    (a: Announcement, status: ApplicationStatus | null, extra?: Pick<Application, "unit" | "custom">) =>
       update((p) => {
         const next = { ...(p.applications ?? {}) };
         if (!status) delete next[a.id];
@@ -28,6 +28,8 @@ export function useApplications() {
             receiptStart: a.receiptStart,
             receiptEnd: a.receiptEnd,
             winnerDate: a.winnerDate,
+            ...(extra?.unit ? { unit: extra.unit } : {}),
+            ...(extra?.custom ? { custom: { ...(next[a.id]?.custom ?? {}), ...extra.custom } } : {}),
           };
         return { ...p, applications: next };
       }),

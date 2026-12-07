@@ -132,6 +132,8 @@ export type Application = {
   /** 공고에 일정이 없을 때 사용자가 공고문을 보고 직접 넣은 날짜 */
   custom?: { receiptStart?: string; receiptEnd?: string; docsDue?: string; winnerDate?: string };
   memo?: string;
+  /** 공고문에서 고른 호실 (같은 공고 안에서는 한 곳만 신청할 수 있어요) */
+  unit?: { complex: string; houseType: string; target: string; exclusiveArea: number | null; deposit: number | null; monthlyRent: number | null };
 };
 
 export type DocId =
