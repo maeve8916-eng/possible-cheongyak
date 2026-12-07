@@ -63,7 +63,18 @@ export async function POST(req: Request) {
   const stream = new ReadableStream({
     async start(controller) {
       const send = (t: string, v: string) => controller.enqueue(encoder.encode(JSON.stringify({ t, v }) + "\n"));
-      const messages: Anthropic.Beta.BetaMessageParam[] = history.map((m) => ({ role: m.role, content: m.content }));
+      // web_fetch는 대화에 나온 주소만 열 수 있어서, 판정 결과(공고 원문 주소 포함)를 첫 질문 앞에 붙여요.
+      const messages: Anthropic.Beta.BetaMessageParam[] = history.map((m, i) =>
+        i === 0
+          ? {
+              role: "user",
+              content: [
+                { type: "text", text: `<참고자료>\n${context}\n</참고자료>`, cache_control: { type: "ephemeral" } },
+                { type: "text", text: m.content },
+              ],
+            }
+          : { role: m.role, content: m.content },
+      );
       try {
         // 서버 도구(web_fetch)가 길어지면 pause_turn으로 멈췄다가 이어가요.
         for (let turn = 0; turn < 4; turn++) {
@@ -73,10 +84,7 @@ export async function POST(req: Request) {
             betas: ["server-side-fallback-2026-07-01"],
             fallbacks: "default",
             output_config: { effort: "low" },
-            system: [
-              { type: "text", text: SYSTEM_PROMPT },
-              { type: "text", text: context, cache_control: { type: "ephemeral" } },
-            ],
+            system: SYSTEM_PROMPT,
             tools: [{ type: "web_fetch_20260318", name: "web_fetch", max_uses: 3, allowed_domains: ALLOWED }],
             messages,
           });
