@@ -112,6 +112,11 @@ function AppRow({ id, a, editing, onEdit, patch }: { id: string; a: Application;
         <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
           <span className="small">{a.org} · {a.category}</span>
           <Link href={annHref(id)} style={{ fontWeight: 700, color: "var(--ink)" }}>{a.title}</Link>
+          {a.unit ? (
+            <span style={{ fontSize: 14 }}>호실: <strong>{a.unit.complex} {a.unit.houseType}</strong> · {a.unit.target}{a.unit.exclusiveArea ? ` · ${a.unit.exclusiveArea}㎡` : ""}{a.unit.monthlyRent != null ? ` · 월 ${Math.round(a.unit.monthlyRent / 1000) / 10}만 원` : ""}</span>
+          ) : a.org === "LH" ? (
+            <Link href={`${annHref(id)}#units`} style={{ fontSize: 13 }}>호실 비교하고 고르기</Link>
+          ) : null}
           <span className="small">
             {end ? `접수 마감 ${fmtFull(end)}${end >= t ? ` (D-${daysUntil(end)})` : ""}` : "접수 마감일 미입력"} · {win ? `발표 ${fmtFull(win)}` : "발표일 미입력"}
           </span>

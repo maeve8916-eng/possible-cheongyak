@@ -170,3 +170,21 @@ h1.title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.35; }
   .card { padding: 20px; }
   .bubble { max-width: 94%; }
 }
+
+/* 호실 비교 */
+.units { display: flex; flex-direction: column; }
+.unit-row { display: grid; grid-template-columns: 36px minmax(160px, 1.6fr) 1.1fr 1.5fr 0.7fr 0.8fr 0.8fr 0.8fr 110px; gap: 10px; align-items: center; padding: 12px 6px; border-bottom: 1px solid var(--divider); font-size: 14px; }
+.unit-row.head { font-size: 12px; color: var(--ink-3); padding-top: 4px; padding-bottom: 6px; }
+.unit-row.chosen { background: var(--primary-faint); border-radius: 10px; }
+.unit-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); }
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+@media (max-width: 900px) {
+  .unit-row.head { display: none; }
+  .unit-row { grid-template-columns: 28px repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  .unit-row > :nth-child(2) { grid-column: 2 / -1; }
+  .unit-row > [data-k]::before { content: attr(data-k) " "; color: var(--ink-3); font-size: 12px; }
+  .unit-row > :nth-child(3), .unit-row > :nth-child(5), .unit-row > :nth-child(7) { grid-column: 2; }
+  .unit-row > :last-child { grid-column: 2 / -1; }
+}
+.unit-row .badge { white-space: nowrap; margin-left: 4px; }
+.unit-row > span { min-width: 0; }
