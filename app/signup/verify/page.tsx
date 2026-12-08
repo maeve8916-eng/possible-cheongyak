@@ -44,6 +44,15 @@ export default function VerifyPage() {
     router.push("/signup/documents");
   }
 
+  // 실제 인증 연동 전: 인증·약관을 한 번에 채우고 다음 단계로
+  function skip() {
+    const identity: Identity = id ?? { ...TEST_IDENTITY, method: "pass", verifiedAt: new Date().toISOString() };
+    const agreements = { ...agree, terms: true, privacy: true, sensitive: true };
+    const mail = emailOk ? email : session?.user?.email ?? profile.email ?? email;
+    update((p) => ({ ...p, identity, email: mail, agreements }));
+    router.push("/signup/documents");
+  }
+
   return (
     <main className="page w-720">
       <h1 className="title">본인 확인을 해주세요</h1>
@@ -116,6 +125,11 @@ export default function VerifyPage() {
       <button type="button" className="btn btn-primary" disabled={!canNext} onClick={next}>
         {id ? "다음" : "본인인증 후 다음으로"}
       </button>
+      {!canNext && (
+        <button type="button" className="btn btn-text" onClick={skip}>
+          인증 건너뛰고 다음으로
+        </button>
+      )}
 
       {modal && (
         <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title" onKeyDown={(e) => e.key === "Escape" && setModal(null)}>
