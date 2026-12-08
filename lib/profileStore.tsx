@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Profile, SpouseShare } from "./types";
-import { personaFor, type Persona } from "./testPersona";
+import { personaFor, personaProfile, type Persona } from "./testPersona";
 
 /**
  * 가입 중 입력값과 신청 관리는 지금은 이 브라우저(localStorage)에만 저장해요.
@@ -59,7 +59,12 @@ export function ProfileProvider({ userId, children }: { userId: string; children
 
   useEffect(() => {
     const load = () => {
-      const saved = readJson<Profile>(key);
+      let saved = readJson<Profile>(key);
+      // 테스트 계정은 서류를 불러오지 않아도 가입을 마친 상태(가짜 서류)로 시작해요.
+      if (userId.startsWith("demo-") && !saved?.completedAt) {
+        saved = { ...personaProfile(personaFor(userId)), applications: saved?.applications, spouse: saved?.spouse };
+        writeJson(key, saved);
+      }
       const next = withSpouseShare({ ...empty, ...(saved ?? {}) });
       if (saved && next !== saved) writeJson(key, next);
       setProfile(next);
@@ -72,7 +77,7 @@ export function ProfileProvider({ userId, children }: { userId: string; children
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [key]);
+  }, [key, userId]);
 
   // 테스트 계정은 생활·이동 정보 예시를 채워 둬요(사용자가 바꾼 값은 그대로).
   const persona = personaFor(userId);
@@ -105,6 +110,7 @@ export function ProfileProvider({ userId, children }: { userId: string; children
     } catch {}
     setProfile(empty);
   }, [key]);
+
 
   return (
     <ProfileContext.Provider value={{ userId, persona, profile, ready, update, reset }}>
