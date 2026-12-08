@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useProfile } from "@/lib/profileStore";
 import { useApplications } from "@/lib/applications";
+import { ChatBox } from "./ChatBox";
 import { unitTargets, type Judged } from "@/lib/eligibility";
 import type { Unit, UnitsError, UnitsResult } from "@/lib/units";
 
@@ -69,6 +70,10 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
   }, [units, mineOnly, complex, sort, hasProfile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const app = apps[a.id];
+  const roomText = (u: Unit) =>
+    u.rooms != null || u.bathrooms != null ? `방 ${u.rooms ?? "?"} · 화장실 ${u.bathrooms ?? "?"}` : null;
+  const mapUrl = (u: Unit) => `https://map.naver.com/p/search/${encodeURIComponent(u.location ?? u.complex)}`;
+  const keyOf = (u: Unit) => `${u.complex}|${u.houseType}|${u.target}`;
   const done = Boolean(app?.unit) && app?.status !== "관심";
   const choose = (u: Unit) => {
     const s = data?.ok ? data.schedule : undefined;
@@ -147,8 +152,15 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
             {shown.map((u) => (
               <div key={u.i} className={`unit-row ${isChosen(u) ? "chosen" : ""}`}>
                 <span><input type="checkbox" aria-label={`${u.complex} ${u.houseType} 비교에 넣기`} checked={picked.includes(u.i)} onChange={() => toggle(u.i)} /></span>
-                <span><strong>{u.houseType}</strong> <span className="small">{u.complex}</span>{u.note && <span className="small" style={{ display: "block" }}>{u.note}</span>}</span>
-                <span data-k="전용">{u.exclusiveArea ? `${u.exclusiveArea}㎡ (${pyeong(u.exclusiveArea)})` : "-"}</span>
+                <span>
+                  <strong>{u.houseType}</strong> <span className="small">{u.complex}</span>{" "}
+                  <a href={mapUrl(u)} target="_blank" rel="noreferrer" className="small" title={u.location ?? undefined}>지도</a>
+                  {u.note && <span className="small" style={{ display: "block" }}>{u.note}</span>}
+                </span>
+                <span data-k="전용">
+                  {u.exclusiveArea ? `${u.exclusiveArea}㎡ (${pyeong(u.exclusiveArea)})` : "-"}
+                  {roomText(u) && <span className="small" style={{ display: "block" }}>{roomText(u)}</span>}
+                </span>
                 <span data-k="대상">{u.target} {hasProfile && (u.mine ? <span className="badge ok">지원 가능</span> : <span className="badge no">대상 아님</span>)}</span>
                 <span data-k="모집">{u.supplyCount != null ? `${u.supplyCount}세대` : "-"}</span>
                 <span data-k="보증금">{man(u.deposit)}</span>
@@ -181,6 +193,8 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
                       <span className="small">{u.complex}</span>
                       <strong style={{ fontSize: 18 }}>{u.houseType} · {u.target}</strong>
                       <span style={hi(u.exclusiveArea === best((x) => x.exclusiveArea, -1))}>전용 {u.exclusiveArea ?? "-"}㎡ {pyeong(u.exclusiveArea)}</span>
+                      {roomText(u) && <span>{roomText(u)}</span>}
+                      {u.location && <span className="small">{u.location} · <a href={mapUrl(u)} target="_blank" rel="noreferrer">지도</a></span>}
                       <span style={hi(u.deposit === best((x) => x.deposit, 1))}>보증금 {man(u.deposit)} 원</span>
                       <span style={hi(u.monthlyRent === best((x) => x.monthlyRent, 1))}>월임대료 {man(u.monthlyRent)} 원</span>
                       <span style={hi(monthly(u) === best(monthly, 1))}>월 부담 {man(monthly(u))} 원</span>
@@ -194,9 +208,21 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
             </div>
           )}
 
-          <Link href={`/chat?ann=${encodeURIComponent(a.id)}&q=${encodeURIComponent("이 공고 호실들 중에 나한테 맞는 곳을 비교해서 알려줘")}`} style={{ fontSize: 15 }}>
-            ✦ AI에게 내 조건에 맞는 호실 비교 물어보기 →
-          </Link>
+          <div className="ai-ask">
+            <h3 style={{ margin: 0, fontSize: 17 }}>
+              ✦ {compare.length ? `체크한 호실 ${compare.length}개, AI에게 물어보기` : "호실에 대해 AI에게 물어보기"}
+            </h3>
+            <p className="small" style={{ margin: 0 }}>
+              {compare.length
+                ? compare.map((u) => `${u.houseType}(${u.target})`).join(", ") + " 기준으로 답해요. 직장까지 거리, 가까운 지하철역, 방 구조 무엇이든 물어보세요."
+                : "표에서 호실을 체크하면 그 호실들만 비교해서 답해요."}
+            </p>
+            <ChatBox
+              announcementId={a.id}
+              unitKeys={compare.map(keyOf)}
+              placeholder={profile.manual?.workplace ? `예: ${profile.manual.workplace}까지 출퇴근 얼마나 걸려? 지하철역 가까워?` : "예: 강남역까지 출퇴근 얼마나 걸려? 지하철역 가까워?"}
+            />
+          </div>
 
           {data.eligibility.length > 0 && (
             <details>

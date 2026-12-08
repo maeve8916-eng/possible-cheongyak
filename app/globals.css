@@ -188,3 +188,6 @@ h1.title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.35; }
 }
 .unit-row .badge { white-space: nowrap; margin-left: 4px; }
 .unit-row > span { min-width: 0; }
+
+.ai-ask { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid #d9d2ff; border-radius: 14px; background: linear-gradient(180deg,#fbfaff,#fff); }
+.label-like { font-size: 15px; font-weight: 500; color: var(--ink); }

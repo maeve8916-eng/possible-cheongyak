@@ -74,10 +74,19 @@ export type DocValues = {
   welfare?: { classes: string[] };
 };
 
+export type Transport = "subway" | "bus" | "car" | "bike" | "walk";
+export const TRANSPORT_LABEL: Record<Transport, string> = { subway: "지하철", bus: "버스", car: "자가용", bike: "자전거", walk: "도보" };
+
 export type Manual = {
   situation?: Situation;
   assetBand?: AssetBand;
+  /** 직장·학교 위치 (출퇴근 거리 계산에 써요) */
   workplace?: string;
+  /** 생활·이동 정보 (사용자가 직접 입력) */
+  hasSubscription?: boolean;
+  hasCar?: boolean;
+  transport?: Transport[];
+  maxCommuteMin?: number;
   pregnant?: boolean;
   weddingPlannedAt?: string;
   /** 배우자(예비 배우자)도 소득이 있어요 (맞벌이 소득 기준 적용) */
@@ -93,6 +102,8 @@ export type Profile = {
   manual: Manual;
   manualEntry?: boolean;
   completedAt?: string;
+  /** 내 정보에서 서류를 다시 불러온 시각 */
+  docsRefreshedAt?: string;
   /** 배우자 연결 (배우자가 각자 가입한 뒤 서류 공유를 승인하면 linked) */
   spouse?: SpouseLink;
   /** 내 신청 관리: 공고 id → 상태 */

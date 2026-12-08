@@ -1,4 +1,4 @@
-import type { DocValues, Identity } from "./types";
+import type { DocValues, Identity, Manual } from "./types";
 
 /**
  * 시연용 가짜 데이터. 실제 본인인증·공공서류 연동 대신 이 값이 채워집니다.
@@ -14,6 +14,8 @@ export type Persona = {
   label: string;
   identity: Omit<Identity, "method" | "verifiedAt">;
   docs: Required<DocValues>;
+  /** 내 정보의 생활·이동 정보 예시 */
+  life: Pick<Manual, "workplace" | "hasSubscription" | "hasCar" | "transport" | "maxCommuteMin">;
 };
 
 const A: Persona = {
@@ -32,6 +34,7 @@ const A: Persona = {
     subscription: { years: 6, count: 72 },
     welfare: { classes: [] },
   },
+  life: { workplace: "서울 영등포구 여의대로 108 (여의도동)", hasSubscription: true, hasCar: false, transport: ["subway", "bus"], maxCommuteMin: 45 },
 };
 
 const B: Persona = {
@@ -50,6 +53,7 @@ const B: Persona = {
     subscription: { years: 8, count: 96 },
     welfare: { classes: [] },
   },
+  life: { workplace: "서울 강남구 테헤란로 152 (역삼동)", hasSubscription: true, hasCar: false, transport: ["subway"], maxCommuteMin: 50 },
 };
 
 const C: Persona = {
@@ -68,6 +72,7 @@ const C: Persona = {
     subscription: { years: 5, count: 60 },
     welfare: { classes: [] },
   },
+  life: { workplace: "서울 중구 을지로 100 (을지로2가)", hasSubscription: true, hasCar: false, transport: ["subway", "bus", "bike"], maxCommuteMin: 40 },
 };
 
 export const PERSONAS: Record<PersonaId, Persona> = { a: A, b: B, c: C };

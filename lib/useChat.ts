@@ -6,7 +6,7 @@ import type { Profile } from "./types";
 export type ChatMsg = { role: "user" | "assistant"; content: string };
 
 /** /api/chat 스트림을 받아 대화에 이어 붙여요. */
-export function useChat(profile: Profile, focusId?: string) {
+export function useChat(profile: Profile, focusId?: string, unitKeys?: string[]) {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,6 +35,7 @@ export function useChat(profile: Profile, focusId?: string) {
           body: JSON.stringify({
             messages: history,
             focusId,
+            unitKeys,
             profile: { identity: profile.identity, docs: profile.docs, manual: profile.manual, spouse: profile.spouse, completedAt: profile.completedAt },
           }),
         });
@@ -73,7 +74,7 @@ export function useChat(profile: Profile, focusId?: string) {
         setStatus(null);
       }
     },
-    [busy, focusId, profile],
+    [busy, focusId, profile, unitKeys],
   );
 
   return { messages, send, busy, status, error };

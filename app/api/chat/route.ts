@@ -12,6 +12,8 @@ type Body = {
   messages: { role: "user" | "assistant"; content: string }[];
   profile?: Profile;
   focusId?: string;
+  /** 호실 비교 표에서 체크한 호실 ("단지|주택형|공급대상") */
+  unitKeys?: string[];
 };
 
 /** 공고문을 읽어도 되는 곳: 공공임대 기관과 마이홈 */
@@ -60,12 +62,18 @@ export async function POST(req: Request) {
       const u = await Promise.race([getUnits(focus.announcement), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
       if (u?.ok) {
         const won = (n: number | null) => (n == null ? "미상" : `${n.toLocaleString()}원`);
+        const picked = new Set((body.unitKeys ?? []).slice(0, 8));
+        const room = (x: { rooms: number | null; bathrooms: number | null }) =>
+          x.rooms != null || x.bathrooms != null ? ` | 방 ${x.rooms ?? "?"}·화장실 ${x.bathrooms ?? "?"}` : "";
         context += `\n이 공고의 호실 (공고문 PDF "${u.pdfName}"에서 추출)\n${u.units
           .map((x) => {
             const mine = hasProfile && unitTargets(x.target).some((t) => focus.eligibleTargets.includes(t));
-            return `- ${x.complex} ${x.houseType}형 | ${x.target}${hasProfile ? (mine ? " (지원 가능)" : " (대상 아님)") : ""} | 전용 ${x.exclusiveArea ?? "?"}㎡ | 모집 ${x.supplyCount ?? "?"}세대 | 보증금 ${won(x.deposit)} | 월임대료 ${won(x.monthlyRent)}${x.note ? ` | ${x.note}` : ""}`;
+            const key = `${x.complex}|${x.houseType}|${x.target}`;
+            return `- ${picked.has(key) ? "[체크함] " : ""}${x.complex} ${x.houseType}형 | ${x.target}${hasProfile ? (mine ? " (지원 가능)" : " (대상 아님)") : ""} | 위치 ${x.location ?? "공고문 확인"} | 전용 ${x.exclusiveArea ?? "?"}㎡${room(x)} | 모집 ${x.supplyCount ?? "?"}세대 | 보증금 ${won(x.deposit)} | 월임대료 ${won(x.monthlyRent)}${x.note ? ` | ${x.note}` : ""}`;
           })
-          .join("\n")}\n일정(공고문): 접수 ${u.schedule.receiptStart ?? "?"}~${u.schedule.receiptEnd ?? "?"}, 서류 ${u.schedule.docsDue ?? "?"}, 발표 ${u.schedule.winnerDate ?? "?"}\n보증금 전환: ${u.conversion ?? "공고문 확인"}\n자격 요건 원문:\n${u.eligibility.map((e) => `- ${e}`).join("\n")}\n호실·임대료를 물으면 이 표로 답하고, 지원 가능한 호실을 모두 나란히 비교해 주세요. 같은 공고 안에서는 한 호실만 신청할 수 있다는 점도 알려 주세요.\n`;
+          .join("\n")}\n일정(공고문): 접수 ${u.schedule.receiptStart ?? "?"}~${u.schedule.receiptEnd ?? "?"}, 서류 ${u.schedule.docsDue ?? "?"}, 발표 ${u.schedule.winnerDate ?? "?"}\n보증금 전환: ${u.conversion ?? "공고문 확인"}\n자격 요건 원문:\n${u.eligibility.map((e) => `- ${e}`).join("\n")}\n호실·임대료를 물으면 이 표로 답하고, 지원 가능한 호실을 모두 나란히 비교해 주세요. 같은 공고 안에서는 한 호실만 신청할 수 있다는 점도 알려 주세요.\n${
+          picked.size ? `사용자가 비교 표에서 [체크함] 표시한 호실 ${picked.size}개를 보고 있어요. 질문이 "이 호실들", "체크한 호실"을 가리키면 이 호실들만 비교해서 답하세요.\n` : ""
+        }`;
       }
     }
   } else {
@@ -99,12 +107,15 @@ export async function POST(req: Request) {
             fallbacks: "default",
             output_config: { effort: "low" },
             system: SYSTEM_PROMPT,
-            tools: [{ type: "web_fetch_20260318", name: "web_fetch", max_uses: 3, allowed_domains: ALLOWED }],
+            tools: [
+              { type: "web_fetch_20260318", name: "web_fetch", max_uses: 3, allowed_domains: ALLOWED },
+              { type: "web_search_20260318", name: "web_search", max_uses: 4, user_location: { type: "approximate", country: "KR", timezone: "Asia/Seoul" } },
+            ],
             messages,
           });
           for await (const ev of s) {
             if (ev.type === "content_block_start" && ev.content_block.type === "server_tool_use") {
-              send("status", "공고문 원문을 읽고 있어요…");
+              send("status", ev.content_block.name === "web_search" ? "단지 위치와 교통편을 찾아보고 있어요…" : "공고문 원문을 읽고 있어요…");
             } else if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
               send("text", ev.delta.text);
             }

@@ -14,6 +14,8 @@ export type Unit = {
   location: string | null;
   houseType: string;
   exclusiveArea: number | null;
+  rooms: number | null;
+  bathrooms: number | null;
   target: string;
   supplyCount: number | null;
   deposit: number | null;
@@ -75,12 +77,14 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["complex", "location", "houseType", "exclusiveArea", "target", "supplyCount", "deposit", "monthlyRent", "note"],
+        required: ["complex", "location", "houseType", "exclusiveArea", "rooms", "bathrooms", "target", "supplyCount", "deposit", "monthlyRent", "note"],
         properties: {
           complex: { type: "string", description: "단지명 (예: 서울가좌역 행복주택)" },
-          location: { ...nullable("string"), description: "단지 주소 (시·구·동까지)" },
+          location: { ...nullable("string"), description: "단지 소재지 주소, 공고문 표기 그대로 (도로명 또는 지번 전체)" },
           houseType: { type: "string", description: "주택형 이름 그대로 (예: 16, 36A, 59㎡)" },
           exclusiveArea: { ...nullable("number"), description: "전용면적 ㎡" },
+          rooms: { ...nullable("integer"), description: "방 개수 (공고문 평면·주택형 안내에 있을 때만, 원룸형은 1)" },
+          bathrooms: { ...nullable("integer"), description: "화장실(욕실) 개수 (공고문에 있을 때만)" },
           target: { type: "string", description: "공급대상(계층) 이름 원문 그대로 (예: 청년, 신혼부부·한부모가족, 대학생, 고령자, 주거급여수급자, 일반)" },
           supplyCount: { ...nullable("integer"), description: "이 공고에서 모집하는 세대수(예비입주자 모집이면 예비자 수). 없으면 null" },
           deposit: { ...nullable("integer"), description: "기본 임대보증금 (원 단위 정수)" },
@@ -113,6 +117,8 @@ const SCHEMA = {
 const PROMPT = `첨부한 공공임대 모집공고문에서 호실 정보를 빠짐없이 뽑아 주세요.
 - units는 "단지 × 주택형 × 공급대상" 한 줄씩이에요. 같은 주택형이라도 공급대상(청년·신혼부부·대학생·고령자 등)마다 임대조건이나 세대수가 다르면 따로 적어요.
 - 임대보증금·월임대료는 공고문의 "기본" 임대조건 금액을 원 단위 정수로 적어요(천원 단위 표는 1000을 곱해요). 전환 후 금액은 넣지 말고 conversion에 규칙만 적어요.
+- 방·화장실 개수는 공고문의 평면도·주택형 개요·단지 안내에 적혀 있으면 넣어요(예: "방2, 욕실1", "원룸형"은 방 1).
+- location은 단지별 소재지(주소)를 공고문 표기 그대로 적어요.
 - 공고문에 없는 값은 null로 두고 추측하지 마세요.
 - 단지명은 공고문 표기를 그대로 쓰세요.`;
 
@@ -156,7 +162,7 @@ const cached = unstable_cache(
     if (!r.ok && r.reason === "FAILED") throw new Error(r.message);
     return r;
   },
-  ["units-v1"],
+  ["units-v2"],
   { revalidate: 60 * 60 * 24 * 7 },
 );
 
