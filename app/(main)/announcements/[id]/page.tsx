@@ -98,7 +98,7 @@ export default function AnnouncementDetail({ params }: { params: Promise<{ id: s
             </section>
           )}
 
-          <AiPanel announcementId={a.id} url={a.url} />
+          <AiPanel announcementId={a.id} title={a.title} url={a.url} />
 
           <section className="card">
             <h2>공급대상별 기본 자격 기준</h2>

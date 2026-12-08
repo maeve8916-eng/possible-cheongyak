@@ -130,19 +130,6 @@ export default function HomePage() {
         </section>
 
         <aside style={{ flex: "2 1 320px", display: "flex", flexDirection: "column", gap: 20 }}>
-          <section className="card" style={{ borderColor: "#d9d2ff", background: "linear-gradient(180deg,#fbfaff,#fff)" }}>
-            <span className="ai-badge" style={{ alignSelf: "flex-start" }}>✦ AI 상담</span>
-            <h2>내 조건으로 물어보세요</h2>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {(d.marriage?.marital === "married"
-                ? ["맞벌이 신혼부부로 넣을 수 있는 공고 다 알려줘", "부부 합산 소득이면 어떤 유형이 유리해?"]
-                : ["지금 넣을 수 있는 공고 마감 순서로 알려줘", "확인필요 공고는 뭘 확인해야 해?"]
-              ).map((q) => (
-                <Link key={q} href={`/chat?q=${encodeURIComponent(q)}`} className="chip" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>{q}</Link>
-              ))}
-            </div>
-          </section>
-
           <section className="card">
             <div className="section-head">
               <h2>다가오는 일정</h2>
