@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PersonaSwitch } from "./PersonaSwitch";
+import type { PersonaId } from "@/lib/testPersona";
 
 const TABS = [
   { href: "/home", label: "홈", icon: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
@@ -11,7 +13,12 @@ const TABS = [
   { href: "/me", label: "내 정보", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0" },
 ];
 
-export function AppNav({ userName, logout }: { userName?: string; logout: () => Promise<void> }) {
+export function AppNav({ userName, logout, persona, switchPersona }: {
+  userName?: string;
+  logout: () => Promise<void>;
+  persona?: PersonaId;
+  switchPersona?: (f: FormData) => Promise<void>;
+}) {
   const path = usePathname();
   const on = (href: string) => path === href || path.startsWith(`${href}/`);
   return (
@@ -26,10 +33,16 @@ export function AppNav({ userName, logout }: { userName?: string; logout: () => 
           </nav>
         </div>
         {userName ? (
-          <form action={logout} style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <span className="small" style={{ fontSize: 14 }}>{userName} 님</span>
-            <button className="btn-text" style={{ border: "none", cursor: "pointer", fontSize: 14 }}>로그아웃</button>
-          </form>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            {persona && switchPersona ? (
+              <PersonaSwitch current={persona} action={switchPersona} />
+            ) : (
+              <span className="small" style={{ fontSize: 14 }}>{userName} 님</span>
+            )}
+            <form action={logout}>
+              <button className="btn-text" style={{ border: "none", cursor: "pointer", fontSize: 14, whiteSpace: "nowrap" }}>로그아웃</button>
+            </form>
+          </div>
         ) : (
           <Link href="/" style={{ fontSize: 15 }}>가입하고 자격 판정 받기</Link>
         )}

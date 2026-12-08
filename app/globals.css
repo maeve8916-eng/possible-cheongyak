@@ -191,3 +191,6 @@ h1.title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.35; }
 
 .ai-ask { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid #d9d2ff; border-radius: 14px; background: linear-gradient(180deg,#fbfaff,#fff); }
 .label-like { font-size: 15px; font-weight: 500; color: var(--ink); }
+.persona-switch { display: flex; align-items: center; gap: 6px; }
+.persona-switch select { height: 36px; font-size: 13px; padding: 0 8px; width: auto; max-width: 200px; }
+@media (max-width: 600px) { .persona-switch label { display: none; } .persona-switch select { max-width: 150px; } }
