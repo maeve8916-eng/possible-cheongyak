@@ -21,6 +21,11 @@ if (demoLoginEnabled) {
       credentials: { persona: {} },
       // 테스트 계정 A(미혼 청년)·B(맞벌이 신혼)·C(B의 배우자). 가짜 서류 데이터가 계정마다 달라요.
       authorize: async (c) => {
+        // "new": 회원가입을 처음부터 체험하는 새 계정(매번 새 id라 가입 전 상태로 시작해요). 가짜 서류는 A와 같아요.
+        if (c?.persona === "new") {
+          const rand = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+          return { id: `demo-new-${rand}`, name: "김하늘", email: `test-new-${rand}@example.com` };
+        }
         const id = (["a", "b", "c"] as const).find((x) => x === c?.persona) ?? "a";
         const names = { a: "김하늘", b: "박서준", c: "이지은" } as const;
         return { id: `demo-${id}`, name: names[id], email: `test-${id}@example.com` };

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Profile, SpouseShare } from "./types";
-import { personaFor, personaProfile, type Persona } from "./testPersona";
+import { demoSpouse, personaFor, personaProfile, type Persona } from "./testPersona";
 
 /**
  * 가입 중 입력값과 신청 관리는 지금은 이 브라우저(localStorage)에만 저장해요.
@@ -61,8 +61,14 @@ export function ProfileProvider({ userId, children }: { userId: string; children
     const load = () => {
       let saved = readJson<Profile>(key);
       // 테스트 계정은 서류를 불러오지 않아도 가입을 마친 상태(가짜 서류)로 시작해요.
-      if (userId.startsWith("demo-") && !saved?.completedAt) {
+      // 단, 회원가입 체험용 새 계정(demo-new-…)은 가입 전 상태로 시작해요.
+      if (userId.startsWith("demo-") && !userId.startsWith("demo-new-") && !saved?.completedAt) {
         saved = { ...personaProfile(personaFor(userId)), applications: saved?.applications, spouse: saved?.spouse };
+        writeJson(key, saved);
+      }
+      // B·C는 서로 배우자 연결을 마친 상태로 시작해요(한 번만 채우고, 연결 해제하면 그대로 둬요).
+      if (saved && !saved.demoSpouseSeeded && /^demo-[bc]$/.test(userId)) {
+        saved = { ...saved, demoSpouseSeeded: true, spouse: saved.spouse ?? demoSpouse(personaFor(userId).id) };
         writeJson(key, saved);
       }
       const next = withSpouseShare({ ...empty, ...(saved ?? {}) });

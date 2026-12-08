@@ -106,6 +106,8 @@ export type Profile = {
   docsRefreshedAt?: string;
   /** 배우자 연결 (배우자가 각자 가입한 뒤 서류 공유를 승인하면 linked) */
   spouse?: SpouseLink;
+  /** 테스트 계정 B·C의 배우자 연결을 미리 채웠는지 */
+  demoSpouseSeeded?: boolean;
   /** 내 신청 관리: 공고 id → 상태 */
   applications?: Record<string, Application>;
 };
