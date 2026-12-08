@@ -7,6 +7,7 @@ import { dataErrorText, useEligibility } from "@/lib/useEligibility";
 import { ageOn, householdIncome } from "@/lib/eligibility";
 import { eventsOf, upcoming, useApplications } from "@/lib/applications";
 import { annHref, daysUntil, dday, fmtFull, todayStr } from "@/lib/dates";
+import { MiniCalendar } from "@/components/MiniCalendar";
 
 export default function HomePage() {
   const { profile, ready, userId } = useProfile();
@@ -27,7 +28,11 @@ export default function HomePage() {
     return { open, soon, fresh };
   }, [data]);
 
-  const events = upcoming(eventsOf(apps)).slice(0, 4);
+  const allEvents = eventsOf(apps);
+  const events = upcoming(allEvents).slice(0, 4);
+  const deadlines = (view?.open ?? [])
+    .filter((j) => j.verdict !== "no" && j.announcement.receiptEnd)
+    .map((j) => ({ id: j.announcement.id, date: j.announcement.receiptEnd!, title: j.announcement.title }));
   const appCount = Object.keys(apps).length;
   const applied = Object.values(apps).filter((a) => a.status !== "관심").length;
 
@@ -132,8 +137,15 @@ export default function HomePage() {
         <aside style={{ flex: "2 1 320px", display: "flex", flexDirection: "column", gap: 20 }}>
           <section className="card">
             <div className="section-head">
-              <h2>다가오는 일정</h2>
+              <h2>일정 한눈에 보기</h2>
               <Link href="/schedule">내 일정</Link>
+            </div>
+            <MiniCalendar events={allEvents} deadlines={deadlines} />
+          </section>
+
+          <section className="card">
+            <div className="section-head">
+              <h2>다가오는 일정</h2>
             </div>
             {events.length === 0 ? (
               <p className="hint">공고에서 "일정에 담기"를 누르면 접수 마감·발표일을 챙겨드려요.</p>
