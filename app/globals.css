@@ -211,3 +211,18 @@ h1.title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.35; }
   .chat-side-m summary { cursor: pointer; font-size: 14px; font-weight: 500; }
   .chat-side-m .chat-threads { max-height: 50vh; margin-top: 8px; }
 }
+.mini-cal { display: flex; flex-direction: column; gap: 10px; }
+.mc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.mc-grid .h { font-size: 11px; color: var(--ink-3); padding: 2px 0; }
+.mc-grid .d { height: 40px; border: none; background: none; border-radius: 8px; font-size: 13px; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 5px; gap: 3px; }
+.mc-grid .d:hover { background: var(--primary-faint); }
+.mc-grid .d.today { font-weight: 700; color: var(--primary); }
+.mc-grid .d.sel { background: var(--primary); color: #fff; }
+.mc-grid .d.sel .dot.faint { background: #fff; }
+.dots { display: flex; gap: 2px; height: 6px; }
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); flex: none; }
+.dot.end { background: var(--warn); } .dot.docs { background: #7c4ddf; } .dot.win { background: var(--success); } .dot.start { background: var(--primary); } .dot.faint { background: #b8c0cc; }
+.mc-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.mc-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.mc-item { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--ink); text-decoration: none; line-height: 1.45; }
+.mc-item .dot { position: relative; top: -1px; }
