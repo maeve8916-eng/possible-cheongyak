@@ -97,10 +97,13 @@ function List() {
             </div>
           )}
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-            <div className="chips scroll" role="group" aria-label="유형 필터">
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", minWidth: 0 }}>
+            <span className="small" style={{ fontWeight: 500 }}>주택형태</span>
+            <div className="chips scroll" role="group" aria-label="주택형태 필터">
               {FILTERS.map((f) => (
                 <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
               ))}
+            </div>
             </div>
             <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
               <label className="check" style={{ fontSize: 14 }}><input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />마감 포함</label>
