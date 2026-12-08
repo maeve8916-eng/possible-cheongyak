@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useProfile } from "@/lib/profileStore";
 import { useApplications } from "@/lib/applications";
+import { ChatBox } from "./ChatBox";
 import { unitTargets, type Judged } from "@/lib/eligibility";
 import type { Unit, UnitsError, UnitsResult } from "@/lib/units";
 
@@ -69,9 +70,16 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
   }, [units, mineOnly, complex, sort, hasProfile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const app = apps[a.id];
+  const roomText = (u: Unit) =>
+    u.rooms != null || u.bathrooms != null ? `방 ${u.rooms ?? "?"} · 화장실 ${u.bathrooms ?? "?"}` : null;
+  const mapUrl = (u: Unit) => `https://map.naver.com/p/search/${encodeURIComponent(u.location ?? u.complex)}`;
+  const keyOf = (u: Unit) => `${u.complex}|${u.houseType}|${u.target}`;
+  const done = Boolean(app?.unit) && app?.status !== "관심";
   const choose = (u: Unit) => {
     const s = data?.ok ? data.schedule : undefined;
-    set(a, app?.status ?? "관심", {
+    // 같은 공고 안에서는 한 호실만: 다른 호실을 누르면 그 호실로 바꿔 신청완료
+    const status = app?.status && app.status !== "관심" ? app.status : "신청완료";
+    set(a, status, {
       unit: { complex: u.complex, houseType: u.houseType, target: u.target, exclusiveArea: u.exclusiveArea, deposit: u.deposit, monthlyRent: u.monthlyRent },
       custom: s
         ? Object.fromEntries(
@@ -80,7 +88,9 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
         : undefined,
     });
   };
-  const isChosen = (u: Unit) => app?.unit && app.unit.complex === u.complex && app.unit.houseType === u.houseType && app.unit.target === u.target;
+  const isChosen = (u: Unit) => Boolean(app?.unit && app.unit.complex === u.complex && app.unit.houseType === u.houseType && app.unit.target === u.target);
+  const press = (u: Unit) => (isChosen(u) && done ? set(a, "관심") : choose(u));
+  const label = (u: Unit) => (isChosen(u) && done ? `✓ ${app!.status}` : "이 호실로 신청완료");
   const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length >= 4 ? p : [...p, i]));
   const compare = units.filter((u) => picked.includes(u.i));
   const best = (f: (u: Unit) => number | null, dir: 1 | -1) => {
@@ -142,23 +152,34 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
             {shown.map((u) => (
               <div key={u.i} className={`unit-row ${isChosen(u) ? "chosen" : ""}`}>
                 <span><input type="checkbox" aria-label={`${u.complex} ${u.houseType} 비교에 넣기`} checked={picked.includes(u.i)} onChange={() => toggle(u.i)} /></span>
-                <span><strong>{u.houseType}</strong> <span className="small">{u.complex}</span>{u.note && <span className="small" style={{ display: "block" }}>{u.note}</span>}</span>
-                <span data-k="전용">{u.exclusiveArea ? `${u.exclusiveArea}㎡ (${pyeong(u.exclusiveArea)})` : "-"}</span>
+                <span>
+                  <strong>{u.houseType}</strong> <span className="small">{u.complex}</span>{" "}
+                  <a href={mapUrl(u)} target="_blank" rel="noreferrer" className="small" title={u.location ?? undefined}>지도</a>
+                  {u.note && <span className="small" style={{ display: "block" }}>{u.note}</span>}
+                </span>
+                <span data-k="전용">
+                  {u.exclusiveArea ? `${u.exclusiveArea}㎡ (${pyeong(u.exclusiveArea)})` : "-"}
+                  {roomText(u) && <span className="small" style={{ display: "block" }}>{roomText(u)}</span>}
+                </span>
                 <span data-k="대상">{u.target} {hasProfile && (u.mine ? <span className="badge ok">지원 가능</span> : <span className="badge no">대상 아님</span>)}</span>
                 <span data-k="모집">{u.supplyCount != null ? `${u.supplyCount}세대` : "-"}</span>
                 <span data-k="보증금">{man(u.deposit)}</span>
                 <span data-k="월임대료">{man(u.monthlyRent)}</span>
                 <span data-k="월 부담"><strong>{man(monthly(u))}</strong></span>
                 <span>
-                  {hasProfile && u.mine && (
-                    <button type="button" className="chip" style={{ height: 34, fontSize: 13 }} aria-pressed={Boolean(isChosen(u))} onClick={() => choose(u)}>
-                      {isChosen(u) ? "✓ 선택함" : "이 호실 선택"}
-                    </button>
-                  )}
+                  <button type="button" className={isChosen(u) && done ? "btn btn-primary btn-sm" : "chip"} style={{ height: 34, fontSize: 13, whiteSpace: "nowrap" }}
+                    aria-pressed={isChosen(u) && done} title={isChosen(u) && done ? "다시 누르면 신청완료를 취소해요" : undefined} onClick={() => press(u)}>
+                    {label(u)}
+                  </button>
                 </span>
               </div>
             ))}
           </div>
+          {done && app?.unit && (
+            <p className="ok" role="status" style={{ margin: 0, fontSize: 14 }}>
+              {app.unit.complex} {app.unit.houseType}({app.unit.target}) 호실로 {app.status} 상태예요. 접수·서류·발표 일정이 내 일정에 담겼어요. <Link href="/schedule">내 일정 보기</Link>
+            </p>
+          )}
           <p className="small" style={{ margin: 0 }}>* 월 부담 = 월임대료 + 보증금을 연 3.5%로 빌렸을 때 이자. 같은 공고 안에서는 한 호실만 신청할 수 있어요.{data.conversion ? ` 보증금 전환: ${data.conversion}` : ""}</p>
 
           {compare.length >= 2 && (
@@ -172,13 +193,13 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
                       <span className="small">{u.complex}</span>
                       <strong style={{ fontSize: 18 }}>{u.houseType} · {u.target}</strong>
                       <span style={hi(u.exclusiveArea === best((x) => x.exclusiveArea, -1))}>전용 {u.exclusiveArea ?? "-"}㎡ {pyeong(u.exclusiveArea)}</span>
+                      {roomText(u) && <span>{roomText(u)}</span>}
+                      {u.location && <span className="small">{u.location} · <a href={mapUrl(u)} target="_blank" rel="noreferrer">지도</a></span>}
                       <span style={hi(u.deposit === best((x) => x.deposit, 1))}>보증금 {man(u.deposit)} 원</span>
                       <span style={hi(u.monthlyRent === best((x) => x.monthlyRent, 1))}>월임대료 {man(u.monthlyRent)} 원</span>
                       <span style={hi(monthly(u) === best(monthly, 1))}>월 부담 {man(monthly(u))} 원</span>
                       <span style={hi(u.supplyCount === best((x) => x.supplyCount, -1))}>모집 {u.supplyCount ?? "-"}세대</span>
-                      {hasProfile && u.mine && (
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => choose(u)}>{isChosen(u) ? "✓ 선택한 호실" : "이 호실로 신청 준비"}</button>
-                      )}
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => press(u)}>{label(u)}</button>
                     </div>
                   );
                 })}
@@ -187,9 +208,21 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
             </div>
           )}
 
-          <Link href={`/chat?ann=${encodeURIComponent(a.id)}&q=${encodeURIComponent("이 공고 호실들 중에 나한테 맞는 곳을 비교해서 알려줘")}`} style={{ fontSize: 15 }}>
-            ✦ AI에게 내 조건에 맞는 호실 비교 물어보기 →
-          </Link>
+          <div className="ai-ask">
+            <h3 style={{ margin: 0, fontSize: 17 }}>
+              ✦ {compare.length ? `체크한 호실 ${compare.length}개, AI에게 물어보기` : "호실에 대해 AI에게 물어보기"}
+            </h3>
+            <p className="small" style={{ margin: 0 }}>
+              {compare.length
+                ? compare.map((u) => `${u.houseType}(${u.target})`).join(", ") + " 기준으로 답해요. 직장까지 거리, 가까운 지하철역, 방 구조 무엇이든 물어보세요."
+                : "표에서 호실을 체크하면 그 호실들만 비교해서 답해요."}
+            </p>
+            <ChatBox
+              announcementId={a.id}
+              unitKeys={compare.map(keyOf)}
+              placeholder={profile.manual?.workplace ? `예: ${profile.manual.workplace}까지 출퇴근 얼마나 걸려? 지하철역 가까워?` : "예: 강남역까지 출퇴근 얼마나 걸려? 지하철역 가까워?"}
+            />
+          </div>
 
           {data.eligibility.length > 0 && (
             <details>

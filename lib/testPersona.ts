@@ -1,4 +1,4 @@
-import type { DocValues, Identity } from "./types";
+import type { DocValues, Identity, Manual, Profile } from "./types";
 
 /**
  * 시연용 가짜 데이터. 실제 본인인증·공공서류 연동 대신 이 값이 채워집니다.
@@ -14,6 +14,12 @@ export type Persona = {
   label: string;
   identity: Omit<Identity, "method" | "verifiedAt">;
   docs: Required<DocValues>;
+  /** 내 정보의 생활·이동 정보 예시 */
+  life: Pick<Manual, "workplace" | "hasSubscription" | "hasCar" | "transport" | "maxCommuteMin">;
+  /** 가입 확인 단계에서 직접 고르는 값 */
+  manual: Pick<Manual, "situation" | "assetBand" | "dualIncome">;
+  /** 퍼소나 전환 메뉴에 보이는 한 줄 설명 */
+  summary: string;
 };
 
 const A: Persona = {
@@ -32,6 +38,9 @@ const A: Persona = {
     subscription: { years: 6, count: 72 },
     welfare: { classes: [] },
   },
+  life: { workplace: "서울 영등포구 여의대로 108 (여의도동)", hasSubscription: true, hasCar: false, transport: ["subway", "bus"], maxCommuteMin: 45 },
+  manual: { situation: "직장인", assetBand: "under50m" },
+  summary: "29세 · 1인 가구 · 월 320만 원(89%) · 청년 공고",
 };
 
 const B: Persona = {
@@ -50,6 +59,9 @@ const B: Persona = {
     subscription: { years: 8, count: 96 },
     welfare: { classes: [] },
   },
+  life: { workplace: "서울 강남구 테헤란로 152 (역삼동)", hasSubscription: true, hasCar: false, transport: ["subway"], maxCommuteMin: 50 },
+  manual: { situation: "직장인", assetBand: "50m-100m", dualIncome: true },
+  summary: "31세 · 2025년 혼인 · 본인 61% · 신혼부부 공고",
 };
 
 const C: Persona = {
@@ -68,6 +80,9 @@ const C: Persona = {
     subscription: { years: 5, count: 60 },
     welfare: { classes: [] },
   },
+  life: { workplace: "서울 중구 을지로 100 (을지로2가)", hasSubscription: true, hasCar: false, transport: ["subway", "bus", "bike"], maxCommuteMin: 40 },
+  manual: { situation: "직장인", assetBand: "50m-100m", dualIncome: true },
+  summary: "30세 · B의 배우자 · 52% · 배우자 연결 승인용",
 };
 
 export const PERSONAS: Record<PersonaId, Persona> = { a: A, b: B, c: C };
@@ -81,3 +96,16 @@ export function personaFor(userId?: string): Persona {
 /** 예전 코드 호환 */
 export const TEST_IDENTITY = A.identity;
 export const TEST_DOCS = A.docs;
+
+/** 퍼소나로 가입을 마친 상태의 프로필 (퍼소나 전환 때 아직 가입 전이면 이 값으로 채워요) */
+export function personaProfile(p: Persona): Profile {
+  const now = new Date().toISOString();
+  return {
+    identity: { ...p.identity, method: "pass", verifiedAt: now },
+    email: `test-${p.id}@example.com`,
+    agreements: { terms: true, privacy: true, sensitive: true, notify: true, marketing: false },
+    docs: { ...p.docs },
+    manual: { ...p.manual, ...p.life },
+    completedAt: now,
+  };
+}

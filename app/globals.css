@@ -173,7 +173,7 @@ h1.title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.35; }
 
 /* 호실 비교 */
 .units { display: flex; flex-direction: column; }
-.unit-row { display: grid; grid-template-columns: 36px minmax(160px, 1.6fr) 1.1fr 1.5fr 0.7fr 0.8fr 0.8fr 0.8fr 110px; gap: 10px; align-items: center; padding: 12px 6px; border-bottom: 1px solid var(--divider); font-size: 14px; }
+.unit-row { display: grid; grid-template-columns: 36px minmax(160px, 1.6fr) 1.1fr 1.5fr 0.7fr 0.8fr 0.8fr 0.8fr 140px; gap: 10px; align-items: center; padding: 12px 6px; border-bottom: 1px solid var(--divider); font-size: 14px; }
 .unit-row.head { font-size: 12px; color: var(--ink-3); padding-top: 4px; padding-bottom: 6px; }
 .unit-row.chosen { background: var(--primary-faint); border-radius: 10px; }
 .unit-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--primary); }
@@ -188,3 +188,9 @@ h1.title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.35; }
 }
 .unit-row .badge { white-space: nowrap; margin-left: 4px; }
 .unit-row > span { min-width: 0; }
+
+.ai-ask { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid #d9d2ff; border-radius: 14px; background: linear-gradient(180deg,#fbfaff,#fff); }
+.label-like { font-size: 15px; font-weight: 500; color: var(--ink); }
+.persona-switch { display: flex; align-items: center; gap: 6px; }
+.persona-switch select { height: 36px; font-size: 13px; padding: 0 8px; width: auto; max-width: 200px; }
+@media (max-width: 600px) { .persona-switch label { display: none; } .persona-switch select { max-width: 150px; } }

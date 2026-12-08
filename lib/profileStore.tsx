@@ -74,6 +74,20 @@ export function ProfileProvider({ userId, children }: { userId: string; children
     return () => window.removeEventListener("storage", onStorage);
   }, [key]);
 
+  // 테스트 계정은 생활·이동 정보 예시를 채워 둬요(사용자가 바꾼 값은 그대로).
+  const persona = personaFor(userId);
+  const demo = userId.startsWith("demo-");
+  const needsLife = demo && ready && Boolean(profile.completedAt) && profile.manual.transport === undefined;
+  useEffect(() => {
+    if (!needsLife) return;
+    setProfile((prev) => {
+      const life = Object.fromEntries(Object.entries(persona.life).filter(([k]) => prev.manual[k as keyof typeof prev.manual] === undefined));
+      const next = { ...prev, manual: { ...life, ...prev.manual } };
+      writeJson(key, next);
+      return next;
+    });
+  }, [needsLife, persona, key]);
+
   const update = useCallback(
     (fn: (p: Profile) => Profile) => {
       setProfile((prev) => {
@@ -93,7 +107,7 @@ export function ProfileProvider({ userId, children }: { userId: string; children
   }, [key]);
 
   return (
-    <ProfileContext.Provider value={{ userId, persona: personaFor(userId), profile, ready, update, reset }}>
+    <ProfileContext.Provider value={{ userId, persona, profile, ready, update, reset }}>
       {children}
     </ProfileContext.Provider>
   );
