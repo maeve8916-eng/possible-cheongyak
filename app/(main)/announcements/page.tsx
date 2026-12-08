@@ -16,8 +16,15 @@ const FILTERS = [
   { id: "buy", label: "매입임대·장기전세", test: (j: Judged) => ["매입임대", "장기전세"].includes(j.announcement.category) },
   { id: "program", label: "전세임대", test: (j: Judged) => j.announcement.category === "전세임대" },
   { id: "etc", label: "그 밖의 임대", test: (j: Judged) => ["공공임대(분양전환)", "공공지원민간임대", "청년안심주택", "기타"].includes(j.announcement.category) },
-  { id: "check", label: "확인필요", test: (j: Judged) => j.verdict === "check" },
 ];
+
+const VERDICTS = [
+  { id: "all", label: "전체" },
+  { id: "can", label: "자격 충족 + 확인필요" },
+  { id: "ok", label: "자격 충족" },
+  { id: "check", label: "확인필요" },
+] as const;
+type VerdictFilter = (typeof VERDICTS)[number]["id"];
 
 function List() {
   const params = useSearchParams();
@@ -26,6 +33,7 @@ function List() {
   const hasProfile = Boolean(profile.completedAt);
   const data = useEligibility(profile, ready, !(mine && hasProfile));
   const [filter, setFilter] = useState("all");
+  const [verdict, setVerdict] = useState<VerdictFilter>("all");
   const [showClosed, setShowClosed] = useState(false);
   const [sort, setSort] = useState<"deadline" | "recent">("deadline");
   const [q, setQ] = useState("");
@@ -37,6 +45,7 @@ function List() {
     const f = FILTERS.find((x) => x.id === filter)!;
     return data.items
       .filter((j) => f.test(j))
+      .filter((j) => !hasProfile || verdict === "all" || (verdict === "can" ? j.verdict !== "no" : j.verdict === verdict))
       .filter((j) => region === "all" || j.announcement.region === region)
       .filter((j) => !q.trim() || `${j.announcement.title} ${j.announcement.district ?? ""} ${j.announcement.org}`.includes(q.trim()))
       .filter((j) => showClosed || !dday(j.announcement.receiptEnd).closed)
@@ -45,7 +54,7 @@ function List() {
           ? dday(a.announcement.receiptEnd).n - dday(b.announcement.receiptEnd).n
           : (b.announcement.noticeDate ?? "").localeCompare(a.announcement.noticeDate ?? ""),
       );
-  }, [data, filter, showClosed, sort, region, q]);
+  }, [data, filter, verdict, hasProfile, showClosed, sort, region, q]);
 
   return (
     <main className="page w-1120" style={{ paddingTop: 40, gap: 20 }}>
@@ -72,6 +81,21 @@ function List() {
               ))}
             </div>
           </div>
+          {hasProfile && (
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <span className="small" style={{ fontWeight: 500 }}>내 자격</span>
+              <div className="chips scroll" role="group" aria-label="자격 판정 필터">
+                {VERDICTS.map((v) => {
+                  const n = data.items.filter((j) => (v.id === "all" ? true : v.id === "can" ? j.verdict !== "no" : j.verdict === v.id) && (showClosed || !dday(j.announcement.receiptEnd).closed)).length;
+                  return (
+                    <button key={v.id} type="button" className="chip" aria-pressed={verdict === v.id} onClick={() => setVerdict(v.id)}>
+                      {v.label} <span className="small" style={{ marginLeft: 4 }}>{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
             <div className="chips scroll" role="group" aria-label="유형 필터">
               {FILTERS.map((f) => (
