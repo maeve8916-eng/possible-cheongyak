@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const STEPS = [
-  { n: 1, label: "계정", path: "/" },
+  { n: 1, label: "계정생성", path: "/" },
   { n: 2, label: "본인인증", path: "/signup/verify" },
   { n: 3, label: "서류 불러오기", path: "/signup/documents" },
   { n: 4, label: "확인", path: "/signup/confirm" },
