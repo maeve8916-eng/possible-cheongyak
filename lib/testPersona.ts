@@ -1,4 +1,4 @@
-import type { DocValues, Identity, Manual, Profile } from "./types";
+import type { DocValues, Identity, Manual, Profile, SpouseLink } from "./types";
 
 /**
  * 시연용 가짜 데이터. 실제 본인인증·공공서류 연동 대신 이 값이 채워집니다.
@@ -86,6 +86,26 @@ const C: Persona = {
 };
 
 export const PERSONAS: Record<PersonaId, Persona> = { a: A, b: B, c: C };
+
+/** B·C는 서로의 배우자. 테스트 계정은 연결(공유 승인)을 마친 상태로 시작해요. */
+export function demoSpouse(id: PersonaId): SpouseLink | undefined {
+  const other = id === "b" ? C : id === "c" ? B : undefined;
+  if (!other) return undefined;
+  const at = "2026-12-01T09:00:00.000Z";
+  return {
+    code: `demo-${id}`,
+    invitedAt: at,
+    status: "linked",
+    share: {
+      name: other.identity.name,
+      income: { monthly: other.docs.income.monthly ?? 0, pctOfUrbanAvg: other.docs.income.pctOfUrbanAvg ?? 0 },
+      homeless: other.docs.localTax.homeless,
+      car: other.docs.car,
+      items: ["소득", "주택·자동차", "혼인관계"],
+      approvedAt: at,
+    },
+  };
+}
 
 /** 테스트 계정(demo-b 등)은 정해진 퍼소나, 실제 소셜 로그인 사용자는 기본 퍼소나(A)로 채워요. */
 export function personaFor(userId?: string): Persona {

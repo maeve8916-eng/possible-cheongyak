@@ -8,7 +8,7 @@ export default async function Home() {
     "use server";
     const provider = String(formData.get("provider"));
     const [id, persona] = provider.split(":");
-    await signIn(id, { redirectTo: "/home", ...(persona ? { persona } : {}) });
+    await signIn(id, { redirectTo: persona === "new" ? "/signup/verify" : "/home", ...(persona ? { persona } : {}) });
   }
 
   async function logout() {
@@ -63,6 +63,7 @@ export default async function Home() {
               {enabledProviders.demo && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
                   <span className="small">심사용 테스트 계정</span>
+                  <button name="provider" value="demo:new" className="btn btn-secondary btn-sm">새 계정으로 회원가입부터 해보기</button>
                   <button name="provider" value="demo:a" className="btn btn-secondary btn-sm">A · 미혼 청년 김하늘</button>
                   <button name="provider" value="demo:b" className="btn btn-secondary btn-sm">B · 맞벌이 신혼 박서준</button>
                   <button name="provider" value="demo:c" className="btn btn-secondary btn-sm">C · B의 배우자 이지은</button>
