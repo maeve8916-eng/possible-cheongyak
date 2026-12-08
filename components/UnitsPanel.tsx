@@ -69,9 +69,12 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
   }, [units, mineOnly, complex, sort, hasProfile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const app = apps[a.id];
+  const done = Boolean(app?.unit) && app?.status !== "관심";
   const choose = (u: Unit) => {
     const s = data?.ok ? data.schedule : undefined;
-    set(a, app?.status ?? "관심", {
+    // 같은 공고 안에서는 한 호실만: 다른 호실을 누르면 그 호실로 바꿔 신청완료
+    const status = app?.status && app.status !== "관심" ? app.status : "신청완료";
+    set(a, status, {
       unit: { complex: u.complex, houseType: u.houseType, target: u.target, exclusiveArea: u.exclusiveArea, deposit: u.deposit, monthlyRent: u.monthlyRent },
       custom: s
         ? Object.fromEntries(
@@ -80,7 +83,9 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
         : undefined,
     });
   };
-  const isChosen = (u: Unit) => app?.unit && app.unit.complex === u.complex && app.unit.houseType === u.houseType && app.unit.target === u.target;
+  const isChosen = (u: Unit) => Boolean(app?.unit && app.unit.complex === u.complex && app.unit.houseType === u.houseType && app.unit.target === u.target);
+  const press = (u: Unit) => (isChosen(u) && done ? set(a, "관심") : choose(u));
+  const label = (u: Unit) => (isChosen(u) && done ? `✓ ${app!.status}` : "이 호실로 신청완료");
   const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : p.length >= 4 ? p : [...p, i]));
   const compare = units.filter((u) => picked.includes(u.i));
   const best = (f: (u: Unit) => number | null, dir: 1 | -1) => {
@@ -150,15 +155,19 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
                 <span data-k="월임대료">{man(u.monthlyRent)}</span>
                 <span data-k="월 부담"><strong>{man(monthly(u))}</strong></span>
                 <span>
-                  {hasProfile && u.mine && (
-                    <button type="button" className="chip" style={{ height: 34, fontSize: 13 }} aria-pressed={Boolean(isChosen(u))} onClick={() => choose(u)}>
-                      {isChosen(u) ? "✓ 선택함" : "이 호실 선택"}
-                    </button>
-                  )}
+                  <button type="button" className={isChosen(u) && done ? "btn btn-primary btn-sm" : "chip"} style={{ height: 34, fontSize: 13, whiteSpace: "nowrap" }}
+                    aria-pressed={isChosen(u) && done} title={isChosen(u) && done ? "다시 누르면 신청완료를 취소해요" : undefined} onClick={() => press(u)}>
+                    {label(u)}
+                  </button>
                 </span>
               </div>
             ))}
           </div>
+          {done && app?.unit && (
+            <p className="ok" role="status" style={{ margin: 0, fontSize: 14 }}>
+              {app.unit.complex} {app.unit.houseType}({app.unit.target}) 호실로 {app.status} 상태예요. 접수·서류·발표 일정이 내 일정에 담겼어요. <Link href="/schedule">내 일정 보기</Link>
+            </p>
+          )}
           <p className="small" style={{ margin: 0 }}>* 월 부담 = 월임대료 + 보증금을 연 3.5%로 빌렸을 때 이자. 같은 공고 안에서는 한 호실만 신청할 수 있어요.{data.conversion ? ` 보증금 전환: ${data.conversion}` : ""}</p>
 
           {compare.length >= 2 && (
@@ -176,9 +185,7 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
                       <span style={hi(u.monthlyRent === best((x) => x.monthlyRent, 1))}>월임대료 {man(u.monthlyRent)} 원</span>
                       <span style={hi(monthly(u) === best(monthly, 1))}>월 부담 {man(monthly(u))} 원</span>
                       <span style={hi(u.supplyCount === best((x) => x.supplyCount, -1))}>모집 {u.supplyCount ?? "-"}세대</span>
-                      {hasProfile && u.mine && (
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => choose(u)}>{isChosen(u) ? "✓ 선택한 호실" : "이 호실로 신청 준비"}</button>
-                      )}
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => press(u)}>{label(u)}</button>
                     </div>
                   );
                 })}
