@@ -219,6 +219,7 @@ export function UnitsPanel({ judged }: { judged: Judged }) {
             </p>
             <ChatBox
               announcementId={a.id}
+              title={a.title}
               unitKeys={compare.map(keyOf)}
               placeholder={profile.manual?.workplace ? `예: ${profile.manual.workplace}까지 출퇴근 얼마나 걸려? 지하철역 가까워?` : "예: 강남역까지 출퇴근 얼마나 걸려? 지하철역 가까워?"}
             />

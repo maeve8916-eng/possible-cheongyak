@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useProfile } from "@/lib/profileStore";
 import { useChat } from "@/lib/useChat";
 import { Markdown } from "@/components/Markdown";
+import { CHATS_EVENT, GENERAL, readThreads, removeThread, type ChatThread } from "@/lib/chatStore";
 
 const SUGGEST_SINGLE = [
   "지금 지원할 수 있는 공고 마감 순서대로 다 알려줘",
@@ -24,7 +25,17 @@ function Chat() {
   const params = useSearchParams();
   const focusId = params.get("ann") ?? undefined;
   const { profile, ready, userId } = useProfile();
-  const { messages, send, busy, status, error } = useChat(profile, focusId);
+  const [threads, setThreads] = useState<ChatThread[]>([]);
+  useEffect(() => {
+    if (!ready || userId === "guest") return;
+    const load = () => setThreads(readThreads(userId));
+    load();
+    window.addEventListener(CHATS_EVENT, load);
+    return () => window.removeEventListener(CHATS_EVENT, load);
+  }, [ready, userId]);
+  const current = threads.find((t) => t.id === (focusId ?? GENERAL));
+  const title = current?.title ?? params.get("t") ?? undefined;
+  const { messages, send, busy, status, error } = useChat(profile, focusId, undefined, { title, restore: ready });
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const couple = profile.docs.marriage?.marital === "married" || profile.docs.marriage?.marital === "engaged";
@@ -65,8 +76,40 @@ function Chat() {
     setText("");
   }
 
+  const when = (iso: string) => {
+    const d = new Date(iso);
+    return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  const list = (
+    <ul className="chat-threads">
+      <li>
+        <Link href="/chat" aria-current={!focusId ? "page" : undefined}>
+          <strong>일반 상담</strong>
+          <span className="small">{threads.find((t) => t.id === GENERAL) ? when(threads.find((t) => t.id === GENERAL)!.updatedAt) : "공고 전체에 대해 물어보기"}</span>
+        </Link>
+      </li>
+      {threads.filter((t) => t.id !== GENERAL).map((t) => (
+        <li key={t.id}>
+          <Link href={`/chat?ann=${encodeURIComponent(t.id)}`} aria-current={t.id === focusId ? "page" : undefined}>
+            <strong>{t.title}</strong>
+            <span className="small">{when(t.updatedAt)} · {t.messages.filter((m) => m.role === "user").length}개 질문</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <main className="page w-960" style={{ paddingTop: 28, gap: 16, minHeight: "calc(100vh - 80px)" }}>
+    <main className="page w-1120 chat-layout" style={{ paddingTop: 28, minHeight: "calc(100vh - 80px)" }}>
+      <aside className="chat-side">
+        <h2 style={{ fontSize: 16, margin: 0 }}>지난 상담</h2>
+        {list}
+      </aside>
+      <details className="chat-side-m">
+        <summary>지난 상담 {threads.filter((t) => t.id !== GENERAL).length + 1}개 보기</summary>
+        {list}
+      </details>
+      <div className="chat-main">
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span className="ai-badge" style={{ alignSelf: "flex-start" }}>✦ AI 상담 · Claude</span>
         <h1 className="title" style={{ fontSize: 26 }}>청약 자격, 무엇이든 물어보세요</h1>
@@ -75,7 +118,12 @@ function Chat() {
             ? "내 서류 정보와 판정 결과, 서울·경기 LH·SH·GH 공고 전체를 보고 답해요. 공고문 원문이 필요하면 직접 읽고 답해요."
             : "가입 정보를 마치면 내 조건으로 답해 드려요. 지금은 일반 기준으로 답해요."}
         </p>
-        {focusId && <span className="pill blue" style={{ alignSelf: "flex-start" }}>보고 있던 공고를 함께 봐요</span>}
+        {focusId && (
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <span className="pill blue">{title ?? "보고 있던 공고"}</span>
+            <Link href={`/announcements/${encodeURIComponent(focusId)}`} style={{ fontSize: 14 }}>공고 보기</Link>
+          </div>
+        )}
       </div>
 
       <section style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12 }} aria-live="polite">
@@ -106,7 +154,19 @@ function Chat() {
         <input className="input" style={{ flex: 1 }} value={text} onChange={(e) => setText(e.target.value)} placeholder="예: 다음 달 마감인 행복주택 중에 내가 되는 거 있어?" aria-label="질문" disabled={busy} />
         <button className="btn btn-primary" style={{ height: 52 }} disabled={busy || !text.trim()}>보내기</button>
       </form>
-      <p className="small" style={{ margin: 0 }}>AI 답변은 공고문과 기관 심사로 최종 확정돼요. 개인정보는 답변에만 쓰고 저장하지 않아요.</p>
+      <p className="small" style={{ margin: 0 }}>
+        AI 답변은 공고문과 기관 심사로 최종 확정돼요. 대화 기록은 이 기기에만 저장돼요.
+        {messages.length > 0 && !busy && (
+          <>
+            {" "}
+            <button type="button" className="btn-text" style={{ border: "none", cursor: "pointer", fontSize: 13, padding: 0 }}
+              onClick={() => { removeThread(userId, focusId ?? GENERAL); window.location.reload(); }}>
+              이 대화 지우기
+            </button>
+          </>
+        )}
+      </p>
+      </div>
     </main>
   );
 }

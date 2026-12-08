@@ -6,9 +6,9 @@ import { useChat } from "@/lib/useChat";
 import { Markdown } from "./Markdown";
 
 /** 공고 화면 안에서 바로 이어 묻는 AI 대화창 */
-export function ChatBox({ announcementId, unitKeys, placeholder }: { announcementId: string; unitKeys?: string[]; placeholder: string }) {
+export function ChatBox({ announcementId, title, unitKeys, placeholder }: { announcementId: string; title: string; unitKeys?: string[]; placeholder: string }) {
   const { profile } = useProfile();
-  const { messages, send, busy, status, error } = useChat(profile, announcementId, unitKeys);
+  const { messages, send, busy, status, error } = useChat(profile, announcementId, unitKeys, { title });
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const started = messages.length > 0;

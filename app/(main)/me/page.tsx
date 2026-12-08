@@ -35,7 +35,6 @@ export default function MePage() {
   const link = sp ? `${origin}/spouse/accept?code=${sp.code}&from=${encodeURIComponent(profile.identity?.name ?? "")}` : "";
 
   const setManual = (m: Partial<Manual>) => update((p) => ({ ...p, manual: { ...p.manual, ...m } }));
-  const hasSub = profile.manual.hasSubscription ?? (d.subscription ? d.subscription.count > 0 : undefined);
   const hasCar = profile.manual.hasCar ?? d.car?.owns;
   const transport = profile.manual.transport ?? [];
 
@@ -138,13 +137,6 @@ export default function MePage() {
           </select>
         </div>
         <div className="grid2">
-          <div className="field">
-            <span className="label-like">청약통장</span>
-            <div className="chips" role="group" aria-label="청약통장">
-              <button type="button" className="chip" aria-pressed={hasSub === true} onClick={() => setManual({ hasSubscription: true })}>있어요</button>
-              <button type="button" className="chip" aria-pressed={hasSub === false} onClick={() => setManual({ hasSubscription: false })}>없어요</button>
-            </div>
-          </div>
           <div className="field">
             <span className="label-like">자차</span>
             <div className="chips" role="group" aria-label="자차">

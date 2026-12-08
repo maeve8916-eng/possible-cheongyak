@@ -194,3 +194,20 @@ h1.title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.35; }
 .persona-switch { display: flex; align-items: center; gap: 6px; }
 .persona-switch select { height: 36px; font-size: 13px; padding: 0 8px; width: auto; max-width: 200px; }
 @media (max-width: 600px) { .persona-switch label { display: none; } .persona-switch select { max-width: 150px; } }
+.chat-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; }
+.chat-main { display: flex; flex-direction: column; gap: 16px; min-height: calc(100vh - 140px); }
+.chat-side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 10px; }
+.chat-side-m { display: none; }
+.chat-threads { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 160px); overflow-y: auto; }
+.chat-threads a { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; text-decoration: none; color: var(--ink); }
+.chat-threads a strong { font-size: 14px; font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chat-threads a:hover { background: #fff; }
+.chat-threads a[aria-current="page"] { background: var(--primary-faint); }
+.chat-threads a[aria-current="page"] strong { font-weight: 700; color: var(--primary); }
+@media (max-width: 900px) {
+  .chat-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .chat-side { display: none; }
+  .chat-side-m { display: block; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+  .chat-side-m summary { cursor: pointer; font-size: 14px; font-weight: 500; }
+  .chat-side-m .chat-threads { max-height: 50vh; margin-top: 8px; }
+}
