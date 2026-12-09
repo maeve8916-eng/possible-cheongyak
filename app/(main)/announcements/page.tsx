@@ -33,7 +33,7 @@ function List() {
   const hasProfile = Boolean(profile.completedAt);
   const data = useEligibility(profile, ready, !(mine && hasProfile));
   const [filter, setFilter] = useState("all");
-  const [verdict, setVerdict] = useState<VerdictFilter>("all");
+  const [verdict, setVerdict] = useState<VerdictFilter>(params.get("v") === "ok" ? "ok" : params.get("v") === "can" ? "can" : "all");
   const [showClosed, setShowClosed] = useState(false);
   const [sort, setSort] = useState<"deadline" | "recent">("deadline");
   const [q, setQ] = useState("");
