@@ -69,9 +69,9 @@ export async function POST(req: Request) {
           .map((x) => {
             const mine = hasProfile && unitTargets(x.target).some((t) => focus.eligibleTargets.includes(t));
             const key = `${x.complex}|${x.houseType}|${x.target}`;
-            return `- ${picked.has(key) ? "[체크함] " : ""}${x.complex} ${x.houseType}형 | ${x.target}${hasProfile ? (mine ? " (지원 가능)" : " (대상 아님)") : ""} | 위치 ${x.location ?? "공고문 확인"} | 전용 ${x.exclusiveArea ?? "?"}㎡${room(x)} | 모집 ${x.supplyCount ?? "?"}세대 | 보증금 ${won(x.deposit)} | 월임대료 ${won(x.monthlyRent)}${x.note ? ` | ${x.note}` : ""}`;
+            return `- ${picked.has(key) ? "[체크함] " : ""}${x.complex} ${x.houseType}형 | ${x.target}${hasProfile ? (mine ? " (지원 가능)" : " (대상 아님)") : ""} | 위치 ${x.location ?? "공고문 확인"} | 전용 ${x.exclusiveArea ?? "?"}㎡${room(x)} | ${x.waitlistOnly ? "예비입주자만 모집" : `공급 ${x.supplyCount ?? "?"}세대`} · 예비 ${x.waitlistCount ?? "?"}명 | 보증금 ${won(x.deposit)} | 월임대료 ${won(x.monthlyRent)}${x.note ? ` | ${x.note}` : ""}`;
           })
-          .join("\n")}\n일정(공고문): 접수 ${u.schedule.receiptStart ?? "?"}~${u.schedule.receiptEnd ?? "?"}, 서류 ${u.schedule.docsDue ?? "?"}, 발표 ${u.schedule.winnerDate ?? "?"}\n보증금 전환: ${u.conversion ?? "공고문 확인"}\n자격 요건 원문:\n${u.eligibility.map((e) => `- ${e}`).join("\n")}\n호실·임대료를 물으면 이 표로 답하고, 지원 가능한 호실을 모두 나란히 비교해 주세요. 같은 공고 안에서는 한 호실만 신청할 수 있다는 점도 알려 주세요.\n${
+          .join("\n")}\n일정(공고문): 접수 ${u.schedule.receiptStart ?? "?"}~${u.schedule.receiptEnd ?? "?"}, 서류 ${u.schedule.docsDue ?? "?"}, 발표 ${u.schedule.winnerDate ?? "?"}\n보증금 전환: ${u.conversion ?? "공고문 확인"}\n예비입주자 운영: ${u.waitlistInfo ?? "공고문 확인"}${u.competitionNote ? `\n당첨 관련: ${u.competitionNote}` : ""}\n자격 요건 원문:\n${u.eligibility.map((e) => `- ${e}`).join("\n")}\n호실·임대료를 물으면 이 표로 답하고, 지원 가능한 호실을 모두 나란히 비교해 주세요. 같은 공고 안에서는 한 호실만 신청할 수 있다는 점도 알려 주세요. 당첨 가능성을 물으면 공급 세대수·예비 인원·예비자만 뽑는지를 근거로 설명하고, 경쟁률은 접수 후에야 알 수 있다는 점을 밝혀 주세요.\n${
           picked.size ? `사용자가 비교 표에서 [체크함] 표시한 호실 ${picked.size}개를 보고 있어요. 질문이 "이 호실들", "체크한 호실"을 가리키면 이 호실들만 비교해서 답하세요.\n` : ""
         }`;
       }

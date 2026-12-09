@@ -17,7 +17,12 @@ export type Unit = {
   rooms: number | null;
   bathrooms: number | null;
   target: string;
+  /** 이번에 바로 입주할 세대로 뽑는 수(예비입주자만 모집이면 0) */
   supplyCount: number | null;
+  /** 예비입주자(대기) 모집 인원 */
+  waitlistCount: number | null;
+  /** 이번 공고에서 이 호실은 예비입주자만 뽑는지 */
+  waitlistOnly: boolean;
   deposit: number | null;
   monthlyRent: number | null;
   note: string | null;
@@ -30,6 +35,10 @@ export type UnitsResult = {
   units: Unit[];
   schedule: { receiptStart: string | null; receiptEnd: string | null; docsDue: string | null; winnerDate: string | null; contractStart: string | null };
   conversion: string | null;
+  /** 예비입주자 운영 방식(순번 부여, 유효기간 등) 한두 문장 */
+  waitlistInfo: string | null;
+  /** 공고문에 있는 직전 경쟁률·당첨 관련 특이사항 */
+  competitionNote: string | null;
   eligibility: string[];
   extractedAt: string;
 };
@@ -70,14 +79,14 @@ const nullable = (type: string) => ({ anyOf: [{ type }, { type: "null" }] });
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["units", "schedule", "conversion", "eligibility"],
+  required: ["units", "schedule", "conversion", "waitlistInfo", "competitionNote", "eligibility"],
   properties: {
     units: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["complex", "location", "houseType", "exclusiveArea", "rooms", "bathrooms", "target", "supplyCount", "deposit", "monthlyRent", "note"],
+        required: ["complex", "location", "houseType", "exclusiveArea", "rooms", "bathrooms", "target", "supplyCount", "waitlistCount", "waitlistOnly", "deposit", "monthlyRent", "note"],
         properties: {
           complex: { type: "string", description: "단지명 (예: 서울가좌역 행복주택)" },
           location: { ...nullable("string"), description: "단지 소재지 주소, 공고문 표기 그대로 (도로명 또는 지번 전체)" },
@@ -86,7 +95,9 @@ const SCHEMA = {
           rooms: { ...nullable("integer"), description: "방 개수 (공고문 평면·주택형 안내에 있을 때만, 원룸형은 1)" },
           bathrooms: { ...nullable("integer"), description: "화장실(욕실) 개수 (공고문에 있을 때만)" },
           target: { type: "string", description: "공급대상(계층) 이름 원문 그대로 (예: 청년, 신혼부부·한부모가족, 대학생, 고령자, 주거급여수급자, 일반)" },
-          supplyCount: { ...nullable("integer"), description: "이 공고에서 모집하는 세대수(예비입주자 모집이면 예비자 수). 없으면 null" },
+          supplyCount: { ...nullable("integer"), description: "이번에 입주자(당첨자)로 선정하는 공급 세대수(호수). 예비입주자만 모집하면 0. 표에 없으면 null" },
+          waitlistCount: { ...nullable("integer"), description: "예비입주자(대기자) 모집 인원. 공고문에 '공급호수의 N%'나 'N배수'로만 적혀 있으면 계산한 인원. 없으면 null" },
+          waitlistOnly: { type: "boolean", description: "이번 공고에서 이 호실은 예비입주자만 모집하면 true (빈집이 생길 때 순번대로 입주)" },
           deposit: { ...nullable("integer"), description: "기본 임대보증금 (원 단위 정수)" },
           monthlyRent: { ...nullable("integer"), description: "기본 월임대료 (원 단위 정수)" },
           note: { ...nullable("string"), description: "이 호실만의 특이사항 (복층, 확장형, 소득·자산 기준이 다르면 그 내용 등). 없으면 null" },
@@ -106,6 +117,8 @@ const SCHEMA = {
       },
     },
     conversion: { ...nullable("string"), description: "보증금·월임대료 상호전환 규칙 한두 문장 (전환 한도, 전환이율)" },
+    waitlistInfo: { ...nullable("string"), description: "예비입주자 선정·운영 방식 한두 문장 (순번 부여 방식, 명부 유효기간, 공급호수 대비 예비자 비율 등). 없으면 null" },
+    competitionNote: { ...nullable("string"), description: "공고문에 직전 공고 경쟁률, 기존 예비자 잔여, 미달 시 처리 등 당첨 가능성에 관한 내용이 있으면 한두 문장. 없으면 null" },
     eligibility: {
       type: "array",
       items: { type: "string" },
@@ -117,6 +130,7 @@ const SCHEMA = {
 const PROMPT = `첨부한 공공임대 모집공고문에서 호실 정보를 빠짐없이 뽑아 주세요.
 - units는 "단지 × 주택형 × 공급대상" 한 줄씩이에요. 같은 주택형이라도 공급대상(청년·신혼부부·대학생·고령자 등)마다 임대조건이나 세대수가 다르면 따로 적어요.
 - 임대보증금·월임대료는 공고문의 "기본" 임대조건 금액을 원 단위 정수로 적어요(천원 단위 표는 1000을 곱해요). 전환 후 금액은 넣지 말고 conversion에 규칙만 적어요.
+- 세대수는 "이번에 당첨자로 뽑는 공급호수"(supplyCount)와 "예비입주자 모집 인원"(waitlistCount)을 나눠 적어요. 예비입주자만 모집하는 공고·호실이면 supplyCount 0, waitlistOnly true예요. 예비자가 "공급호수의 N%"나 "N배수"로만 적혀 있으면 계산해서 정수로 넣어요.
 - 방·화장실 개수는 공고문의 평면도·주택형 개요·단지 안내에 적혀 있으면 넣어요(예: "방2, 욕실1", "원룸형"은 방 1).
 - location은 단지별 소재지(주소)를 공고문 표기 그대로 적어요.
 - 공고문에 없는 값은 null로 두고 추측하지 마세요.
@@ -162,7 +176,7 @@ const cached = unstable_cache(
     if (!r.ok && r.reason === "FAILED") throw new Error(r.message);
     return r;
   },
-  ["units-v2"],
+  ["units-v3"],
   { revalidate: 60 * 60 * 24 * 7 },
 );
 
