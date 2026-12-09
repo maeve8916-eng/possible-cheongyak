@@ -10,10 +10,9 @@ export default function ResultPage() {
   const { profile, ready } = useProfile();
   const data = useEligibility(profile, ready);
   const d = profile.docs;
-  // 지금 접수 중이거나 접수 예정인 공고 중 자격을 모두 충족하는 공고만 앞에 보여줘요.
+  // 지금 접수 중이거나 접수 예정인 공고만 셉니다(자격 충족 + 확인필요). 마감된 공고는 빼요.
   const open = data?.ok ? data.items.filter((j) => !dday(j.announcement.receiptEnd).closed) : [];
-  const now = summarize(open.filter((j) => j.verdict === "ok"));
-  const check = open.filter((j) => j.verdict === "check").length;
+  const now = summarize(open);
 
   const tags = [
     d.marriage && ({ single: "미혼", married: "기혼", engaged: "예비 신혼" } as const)[d.marriage.marital],
@@ -30,7 +29,7 @@ export default function ResultPage() {
           <h1 className="title" style={{ fontSize: 40 }} aria-live="polite">서울·경기 공고를 확인하고 있어요…</h1>
         ) : data.ok ? (
           <h1 className="title" style={{ fontSize: 40 }}>
-            자격을 모두 충족하는 공고<br /><span style={{ color: "var(--primary)" }}>{now.ok}건</span>을 찾았어요
+            지금 지원할 수 있는 공고<br /><span style={{ color: "var(--primary)" }}>{now.eligible}건</span>을 찾았어요
           </h1>
         ) : (
           <h1 className="title" style={{ fontSize: 34 }}>공고를 아직 불러오지 못했어요</h1>
@@ -39,7 +38,7 @@ export default function ResultPage() {
           {data && !data.ok
             ? dataErrorText(data)
             : data?.ok
-              ? "접수 중이거나 접수 예정인 서울·경기 LH·SH·GH 공공임대 공고를 내 서류로 판정했어요. 매일 새 공고로 다시 판정해요."
+              ? `접수 중이거나 접수 예정인 서울·경기 LH·SH·GH 공공임대 공고를 내 서류로 판정했어요. 자격 충족 ${now.ok}건, 확인필요 ${now.check}건이에요. 매일 새 공고로 다시 판정해요.`
               : "서울·경기 LH·SH·GH 공공임대 공고를 내 서류로 판정하고 있어요."}
         </p>
       </div>
@@ -51,9 +50,9 @@ export default function ResultPage() {
               <div key={k} className="stat"><span className="small" style={{ fontSize: 14 }}>{k}</span><span className="n">{n}건</span></div>
             ))}
           </section>
-          {check > 0 && (
+          {now.check > 0 && (
             <section className="notice">
-              <strong>확인이 필요한 공고 {check}건</strong>
+              <strong>확인이 필요한 공고 {now.check}건</strong>
               <span style={{ fontSize: 15, color: "var(--ink-2)" }}>자산·소득이 기준 근처이거나 정보가 덜 들어온 공고예요. 공고별로 원문 조건을 함께 보여드릴게요.</span>
             </section>
           )}
@@ -62,8 +61,8 @@ export default function ResultPage() {
       )}
 
       <div className="actions">
-        <Link href={data?.ok ? "/announcements?mine=1&v=ok" : "/announcements?mine=1"} className="btn btn-primary grow">
-          {data?.ok ? `자격 충족 공고 ${now.ok}건 보기` : "공고 목록 보기"}
+        <Link href={data?.ok ? "/announcements?mine=1&v=can" : "/announcements?mine=1"} className="btn btn-primary grow">
+          {data?.ok ? `지원 가능한 공고 ${now.eligible}건 전체 보기` : "공고 목록 보기"}
         </Link>
         <Link href="/chat" className="btn btn-secondary" style={{ flex: "0 1 300px" }}>✦ AI에게 내 자격 물어보기</Link>
       </div>
